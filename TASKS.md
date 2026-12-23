@@ -20,7 +20,7 @@ Durumlar kanıta göre tutulur. `BLOCKED`, `INCONCLUSIVE` veya araç eksikliği 
 - [ ] **PROVIDER:** İsteğe bağlı sağlayıcı adaptörü; Level 0/1 LLM'siz çalışmaya devam eder.
 - [ ] **EMINHUB:** Sürümlü paket ve örnek istemci; EminHub canlı entegrasyonu ayrı doğrulanır ve deposuna izinsiz dokunulmaz.
 - [~] **GUI/SHIP:** Yerel Win32 Türkçe GUI dikey dilimi ve test paketi/hedef/kanıt klasörü seçicileri eklendi, gerçek GUI'de açılış ve iptal denendi; görsel/erişilebilirlik cilası, güncelleme ve temiz kurulum kabulü açık.
-- [~] **SHIP / NSIS:** GUI ve UIA scriptleriyle kullanıcı alanına kurulan/kaldırılan NSIS betiği eklendi. Installer CI'da derlendi, ancak smoke adımı kurulu exe'yi bulamadı. Bir sonraki CI çalışması NSIS logu ve installer exit code'u kaydederek arızayı teşhis edecek.
+- [~] **SHIP / NSIS:** GUI ve UIA scriptleriyle kullanıcı alanına kurulan/kaldırılan NSIS betiği eklendi. Temiz hosted runner'da kurulum ve `doctor` geçti; kaldırma sonrası dizin kaldı. CI kalan girdileri yazdırarak NSIS temizleme düzeltmesini yönlendirecek.
 
 ## Mevcut uygulanan alanlar
 

@@ -5,7 +5,7 @@ Son güncelleme: 2026-12-24
 ## Devam — AppContainer ve Windows dağıtımı (2026-12-24)
 - `src/appcontainer.rs` Windows AppContainer profil yönetimi, özel hedef kopyası, capability'siz süreç token'ı, sınırlı handle mirası, alt süreç politikası, Job Object süreç/bellek limiti, zaman aşımı ve kurtarma lease'i içeriyor. `run --appcontainer` yolu runner'a bağlandı. İzolasyon doğrulama kilidi kapalı olduğundan hedef komutları halen `BLOCKED`; güvenilmeyen uygulama çalıştırılmıyor.
 - Windows hedefli Rust kontrolü ve yerel `cargo test` geçti. Gerçek `whoami.exe` ve `cmd.exe` başlatmaları `0xC0000142` ile başarısız olduğundan izolasyon kabul edilmedi. Dosya sistemi yarış/ACL denetimi ve kişisel veri/ağ/reparse/masaüstü negatifleri bekliyor. `--appcontainer` ürün güvenlik onayı değildir.
-- Dağıtım için yönetici istemeyen NSIS scripti, PowerShell build wrapper'ı ve Windows CI kurulum/doctor/kaldırma smoke adımları eklendi. Geçici klasör yönlendirmesi ve ürün varsayılanı ile yapılan smoke koşuları da dosya bulamadı; kök neden net değil. CI şimdi kurulum sürecinin çıkış kodunu ve NSIS `/LOG` çıktısını topluyor; yeni koşu bekleniyor.
+- Dağıtım için yönetici istemeyen NSIS scripti, PowerShell build wrapper'ı ve Windows CI kurulum/doctor/kaldırma smoke adımları eklendi. Ürün varsayılan yolu ile son CI kurulum ve `doctor` adımlarını geçti; kaldırma sonrası klasör kaldığı için smoke durdu. Yeni CI hatası kalan yolları yazdıracak.
 - `src/gui.rs` test paketi JSON'u ile hedef ve kanıt klasörü için yerel Windows seçicileri sunuyor. Dosya ve klasör diyalogları gerçek GUI'de açıldı; iptal sonrası alanlar aynı kaldı.
 - Sonraki iş: paket CI düzeltmesini doğrula, sonra bağımsız kör benchmark veya hedef odaklı masaüstü keşif eylemleri için kaynak koduna devam et. AppContainer pozitif ve sınır testleri olmadan güvenilmeyen süreç yürütme kapalı kalmalı.
 
@@ -17,7 +17,7 @@ Son güncelleme: 2026-12-24
 - Gerçek Windows WinForms fixture'ında keşif `Inconclusive` (beklenen; bu kalite testi değil) olarak tamamlandı, 8 kontrol kaydetti, iki buton adını `Topla`/`Kaydet` olarak çıkardı; `values_read=false`, `actions_executed=false`. Kanıt manifest doğrulaması geçerli. Olmayan PID `BLOCKED` oldu.
 - Dağıtım paketine UIA scriptleri eklendi; CI'daki ilk paket işi NSIS kurulumunu buldu fakat derleyici yolunu tespit edemedi. Build wrapper artık resmi `C:\Program Files (x86)\NSIS` yolunu da arıyor; sonraki CI sonucu bekleniyor.
 - `src/gui.rs` ile yerel Win32 GUI dikey dilimi ve test paketi/hedef/kanıt alanları için dosya/klasör seçicileri eklendi. Gerçek GUI'de keşif sonucu gösterildi ve güven checkbox'ı kapalıyken üç hedef vaka `BLOCKED` kaldı. Görsel ve erişilebilirlik cilası açık.
-- NSIS ilk kez CI'da başarıyla derlendi. `/D`, registry override ve ürün varsayılanı ile kurulum dosyaları görünmedi. Sonraki CI smoke adımı installer exit code ve NSIS install log ile arızayı sınırlayacak.
+- NSIS CI'da derlendi, varsayılan kullanıcı yoluna kuruldu ve kurulu `doctor` başarıyla çalıştı. Kaldırma sonrası `$INSTDIR` mevcut kaldı; son workflow değişikliği kalan içeriği hata çıktısına yazdırıyor.
 
 ## Tamamlanan İşler
 - **Codex devralma (`9e62e03`):** Yerel Antigravity commit'i ve değişiklikleri korundu; MCP `evidence_read` / `bug_reproduce` dosya erişimi sınırlandırıldı, negatif testler eklendi (13 test PASS).

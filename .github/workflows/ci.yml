@@ -62,4 +62,7 @@ jobs:
           & (Join-Path $installRoot 'eminqa.exe') doctor
           if ($LASTEXITCODE -ne 0) { throw "Installed EminQA doctor failed with exit code $LASTEXITCODE" }
           & (Join-Path $installRoot 'Uninstall.exe') /S
-          if (Test-Path -LiteralPath $installRoot) { throw 'Uninstall left files in the isolated CI install directory' }
+          if (Test-Path -LiteralPath $installRoot) {
+            $leftovers = Get-ChildItem -LiteralPath $installRoot -Force -Recurse | ForEach-Object FullName
+            throw "Uninstall left the install directory. Remaining entries: $($leftovers -join ', ')"
+          }
