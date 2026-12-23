@@ -14,8 +14,9 @@ Test edilen her proje, kaynak kod, web sayfası ve uygulama çıktısı **güven
 
 ## Dürüst Sınırlamalar (Henüz Uygulanmayanlar)
 
-- **İşletim sistemi düzeyinde tam sandbox (AppContainer / VM / Job Object ağ kesme) Faz 1'de henüz uygulanmamıştır.**
-- Bu nedenle güvenilmeyen üçüncü taraf çalıştırılabilir dosyaları `eminqa run` ile çalıştırmak mevcut kullanıcı yetkisiyle çalışır. Gerçek izolasyon gereken testler `BLOCKED` olarak işaretlenmeli veya izole test hesabında/ortamında yürütülmelidir.
+- AppContainer süreç oluşturma kodu ve `run --appcontainer` deneme yolu eklendi; özel profil kopyası, capability vermeme, süreç/çıktı sınırları ve fail-closed başlatma hatası uygulanıyor. Kaynakta güvenlik kabul kilidi kapalı olduğu için `--appcontainer` şu anda her hedef komutunu `BLOCKED` yapar.
+- AppContainer'ın dosya, kişisel veri, ağ, reparse point, masaüstü/süreç etkileşimi ve çökme temizliği için karşıt gerçek Windows testleri henüz geçmedi. İlk gerçek `whoami.exe` ve `cmd.exe` süreç denemeleri `0xC0000142` ile başarısız oldu. Bu yol güvenilir sandbox olarak onaylı değildir; **güvenilmeyen uygulamalar için kullanılamaz ve PASS kanıtı değildir.**
+- Varsayılan `eminqa run` fail-closed kalır. Kullanıcı güvenilen yerel modunu ayrıca seçebilir; bu mod OS izolasyonu sağlamaz.
 - SHA-256 manifesti kazara/sonradan yapılan değişikliği yakalar; ancak yönetici yetkisine sahip kötü niyetli bir sürece karşı mutlak koruma sağlamaz.
 
 ## Yasaklı Varsayılan Davranışlar

@@ -1,3 +1,4 @@
+mod appcontainer;
 mod desktop;
 mod discover;
 mod eval;
@@ -52,6 +53,9 @@ enum Commands {
         /// Güvenilmeyen proje olarak işaretler (varsayılan davranış zaten güvenli reddir)
         #[arg(long)]
         untrusted: bool,
+        /// Windows AppContainer içinde özel kopyada çalıştırır; kurulum hatasında çalıştırmayı engeller
+        #[arg(long, conflicts_with = "allow_trusted_local")]
+        appcontainer: bool,
     },
     /// Kanıt klasörünün SHA-256 manifest ve dosya bütünlüğünü doğrular
     Verify { run_dir: PathBuf },
@@ -206,9 +210,16 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
             evidence_dir,
             allow_trusted_local,
             untrusted,
+            appcontainer,
         } => {
-            let block_untrusted = untrusted || !allow_trusted_local;
-            let outcome = runner::run_suite(&suite, &target, &evidence_dir, block_untrusted)?;
+            let block_untrusted = untrusted || (!allow_trusted_local && !appcontainer);
+            let outcome = runner::run_suite(
+                &suite,
+                &target,
+                &evidence_dir,
+                block_untrusted,
+                appcontainer,
+            )?;
             println!("=== EminQA Test Çalıştırması Tamamlandı ===");
             println!("Run ID: {}", outcome.report.run_id);
             println!("Kanıt klasörü: {}", outcome.run_dir.display());

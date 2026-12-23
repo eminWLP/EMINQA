@@ -36,3 +36,23 @@ jobs:
 
       - name: Build release binary
         run: cargo build --release
+
+      - name: Install free NSIS packaging compiler
+        run: choco install nsis --no-progress --yes
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: .\packaging\windows\Build-WindowsPackage.ps1
+
+      - name: Install and smoke-test packaged CLI
+        shell: pwsh
+        run: |
+          $installRoot = Join-Path $env:RUNNER_TEMP 'EminQA Package Smoke'
+          $installer = Resolve-Path '.\dist\EminQA-Setup-0.1.0-x64.exe'
+          & $installer.Path /S "/D=$installRoot"
+          if ($LASTEXITCODE -ne 0) { throw "Installer failed with exit code $LASTEXITCODE" }
+          & (Join-Path $installRoot 'eminqa.exe') doctor
+          if ($LASTEXITCODE -ne 0) { throw "Installed EminQA doctor failed with exit code $LASTEXITCODE" }
+          & (Join-Path $installRoot 'Uninstall.exe') /S
+          if ($LASTEXITCODE -ne 0) { throw "Uninstaller failed with exit code $LASTEXITCODE" }
+          if (Test-Path -LiteralPath $installRoot) { throw 'Uninstall left files in the isolated CI install directory' }

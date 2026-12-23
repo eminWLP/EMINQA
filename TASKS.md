@@ -16,9 +16,11 @@ Durumlar kanıta göre tutulur. `BLOCKED`, `INCONCLUSIVE` veya araç eksikliği 
 - [ ] **DESKTOP:** UIA pencereleri/kontrolleri için otonom keşif ve güvenli pozitif/negatif fixture'lar.
 - [ ] **GAME:** Ücretsiz gerçek prototipte hedef odaklı hareket, girdi ve telemetri ayrımı, save/load ve frametime.
 - [ ] **SECURITY:** Windows OS izolasyonu, TOCTOU, süreç ağacı, kaynak sınırı, ağ ve hassas kanıt incelemesi.
+- [~] **SECURITY / APPCONTAINER:** Windows API tabanlı AppContainer profil/süreç deneme yolu kodlandı; gerçek süreçler `0xC0000142` ile sonlandı. Kaynak güvenlik kilidi kapalı ve CLI hedef çalıştırmasını `BLOCKED` yapıyor. ACL/TOCTOU ve gerçek negatif testler geçmeden açılamaz.
 - [ ] **PROVIDER:** İsteğe bağlı sağlayıcı adaptörü; Level 0/1 LLM'siz çalışmaya devam eder.
 - [ ] **EMINHUB:** Sürümlü paket ve örnek istemci; EminHub canlı entegrasyonu ayrı doğrulanır ve deposuna izinsiz dokunulmaz.
 - [ ] **GUI/SHIP:** Türkçe GUI, kurulum/kaldırma/güncelleme, temiz kurulum, hash ve lisans manifesti.
+- [~] **SHIP / NSIS:** Türkçe, kullanıcı alanına kurulan/kaldırılan NSIS betiği ve Windows CI kurulum smoke akışı eklendi; yerel NSIS derleyicisi mevcut olmadığından paket henüz oluşturulup çalıştırılmadı.
 
 ## Mevcut uygulanan alanlar
 

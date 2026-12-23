@@ -2,6 +2,12 @@
 
 Son güncelleme: 2026-12-23
 
+## Devam — AppContainer ve Windows dağıtımı (2026-12-24)
+- `src/appcontainer.rs` Windows AppContainer profil yönetimi, özel hedef kopyası, capability'siz süreç token'ı, sınırlı handle mirası, alt süreç politikası, Job Object süreç/bellek limiti, zaman aşımı ve kurtarma lease'i içeriyor. `run --appcontainer` yolu runner'a bağlandı. İzolasyon doğrulama kilidi kapalı olduğundan hedef komutları halen `BLOCKED`; güvenilmeyen uygulama çalıştırılmıyor.
+- Windows hedefli Rust kontrolü ve yerel `cargo test` geçti. Gerçek `whoami.exe` ve `cmd.exe` başlatmaları `0xC0000142` ile başarısız olduğundan izolasyon kabul edilmedi. Dosya sistemi yarış/ACL denetimi ve kişisel veri/ağ/reparse/masaüstü negatifleri bekliyor. `--appcontainer` ürün güvenlik onayı değildir.
+- Dağıtım için yönetici istemeyen NSIS scripti, PowerShell build wrapper'ı ve Windows CI kurulum/doctor/kaldırma smoke adımları eklendi. Yerel makinede `makensis` yok; gerçek paket ve CI sonucu henüz yok.
+- Sonraki iş: CI NSIS derlemesini gerçek çıktı ile doğrula; AppContainer başlangıç hatasının kök nedenini sınırlı biçimde teşhis et, gerçek negatifsiz güvenilmeyen süreç yürütmeyi kapalı tut; ardından bağımsız kör benchmark veya GUI kaynak koduna devam et.
+
 ## Tamamlanan İşler
 - **Codex devralma (`9e62e03`):** Yerel Antigravity commit'i ve değişiklikleri korundu; MCP `evidence_read` / `bug_reproduce` dosya erişimi sınırlandırıldı, negatif testler eklendi (13 test PASS).
 - **Gerçek yerel web lab doğrulaması:** Otonom keşif 10 sayfa/durum, 9 bulgu; `fake_save_not_persisted` yakalandı ve kontrol formu kalıcılık kontrolünü geçti. Senaryo koşusu WL-01 PASS, WL-02/03/04 FAIL (beklenen laboratuvar kusurları). Ayrıntı ve sınırlamalar `VALIDATION.md` içinde.

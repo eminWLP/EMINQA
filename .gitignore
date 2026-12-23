@@ -1,5 +1,6 @@
 /target/
 /evidence/
+/dist/
 /.eminqa/runs/
 /adapters/web/node_modules/
 *.tmp

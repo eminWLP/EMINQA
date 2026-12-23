@@ -19,6 +19,12 @@ cargo build --release
 .\target\release\eminqa.exe doctor
 ```
 
+İsteğe bağlı, kullanıcı hesabına kurulan Windows paketi için ücretsiz NSIS derleyicisi kurulu olmalıdır:
+```powershell
+.\packaging\windows\Build-WindowsPackage.ps1
+```
+Paket `dist\EminQA-Setup-0.1.0-x64.exe` altında üretilir; sistem geneline veya `PATH`'e yazmaz. NSIS'in kaynak kodu genel olarak zlib/libpng lisanslıdır; LZMA modülü ayrı CPL-1.0 lisansına sahiptir. Ayrıntı: [NSIS lisansı](https://nsis.sourceforge.io/License).
+
 İsteğe bağlı web adaptörü (`adapters/web/`):
 ```powershell
 cd adapters\web
@@ -32,6 +38,9 @@ npm install --no-audit --no-fund
 
 # Klasik test paketi (varsayılan fail-closed; güvenilir yerel proje için --allow-trusted-local)
 .\target\release\eminqa.exe run --suite suites\good-calc.json --target fixtures\good-calc --allow-trusted-local
+
+# AppContainer deneme yolu (güvenlik kabul kilidi kapalı; hedef komutları BLOCKED)
+eminqa run --suite <paket.json> --target <proje> --appcontainer
 
 # Gerçek Chrome/Playwright web keşfi (sıfır-LLM) ve senaryo testi
 .\target\release\eminqa.exe web-explore --url http://127.0.0.1:PORT --max-pages 15

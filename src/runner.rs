@@ -1,3 +1,4 @@
+use crate::appcontainer::Session as AppContainerSession;
 use crate::discover::discover_project;
 use crate::evidence::finalize_evidence_bundle;
 use crate::model::{
@@ -26,6 +27,7 @@ pub fn run_suite(
     target_dir: &Path,
     evidence_root: &Path,
     untrusted: bool,
+    appcontainer: bool,
 ) -> Result<RunOutcome, String> {
     let suite_text = fs::read_to_string(suite_path)
         .map_err(|e| format!("test paketi okunamadı ({}): {e}", suite_path.display()))?;
@@ -47,37 +49,71 @@ pub fn run_suite(
     let mut results = Vec::with_capacity(suite.cases.len());
     let mut captured_output_bytes = 0usize;
 
-    let blocked_by_policy = untrusted;
+    let (sandbox, sandbox_error) = if appcontainer {
+        match AppContainerSession::create(target_dir) {
+            Ok(session) => (Some(session), None),
+            Err(error) => (
+                None,
+                Some(format!(
+                    "AppContainer güvenlik kontrolü nedeniyle çalıştırma kapalı: {error}"
+                )),
+            ),
+        }
+    } else {
+        (None, None)
+    };
+
+    let blocked_by_policy = untrusted && !appcontainer;
     for case in &suite.cases {
-        if blocked_by_policy {
+        if blocked_by_policy || sandbox_error.is_some() {
+            let reason = sandbox_error
+                .as_deref()
+                .unwrap_or("AppContainer olmadan güvenilmeyen komut yürütmesi reddedildi");
             results.push(CaseResult {
                 id: case.id.clone(),
                 title: case.title.clone(),
                 status: TestStatus::Blocked,
                 oracle_claim: OracleClaim::OutcomeUnverified,
                 expected_outcome: case.expected_outcome.clone(),
-                actual_outcome:
-                    "Varsayılan güvenlik politikası: OS sandbox olmadan çalıştırma engellendi (--allow-trusted-local verilmedi)"
-                        .to_string(),
+                actual_outcome: reason.to_string(),
                 exit_code: None,
                 timed_out: false,
                 output_truncated: false,
                 duration_ms: 0,
                 action_steps: vec!["güvenlik politikası: varsayılan red (fail-closed)".to_string()],
-                failures: vec![
-                    "Job Object/taskkill tek başına güvenlik sandbox'ı değildir; güvenilir yerel proje için --allow-trusted-local açıkça verilmelidir."
-                        .to_string(),
+                failures: vec![reason.to_string()],
+                unverified_notes: vec![
+                    "Test güvenlik politikası nedeniyle çalıştırılmadı".to_string(),
                 ],
-                unverified_notes: vec!["Test güvenlik politikası nedeniyle çalıştırılmadı".to_string()],
                 repro_command: format!("{} {}", case.command, case.args.join(" ")),
                 stdout_log: None,
                 stderr_log: None,
             });
             continue;
         }
-        let (res, bytes) = execute_case(target_dir, &run_dir, case, suite.default_timeout_ms)?;
+        let exec_target = sandbox
+            .as_ref()
+            .map_or(target_dir, AppContainerSession::workspace);
+        let (res, bytes) = if let Some(sandbox) = sandbox.as_ref() {
+            execute_case_appcontainer(sandbox, &run_dir, case, suite.default_timeout_ms)?
+        } else {
+            execute_case(exec_target, &run_dir, case, suite.default_timeout_ms)?
+        };
         captured_output_bytes += bytes;
         results.push(res);
+    }
+
+    let sandbox_cleanup_error = sandbox.and_then(|session| session.cleanup().err());
+    if let Some(error) = &sandbox_cleanup_error {
+        for result in &mut results {
+            if result.status == TestStatus::Pass {
+                result.status = TestStatus::Inconclusive;
+                result.oracle_claim = OracleClaim::OutcomeUnverified;
+                result
+                    .unverified_notes
+                    .push(format!("Sandbox temizliği doğrulanamadı: {error}"));
+            }
+        }
     }
 
     let finished_at = now_rfc3339_utc();
@@ -106,9 +142,18 @@ pub fn run_suite(
         )],
         model_used: "none (deterministic classical engine)".to_string(),
         tools_used: vec!["eminqa 0.1.0".to_string()],
-        isolation_note:
-            "Süreç yaşam döngüsü: çalışma dizini sınırı, sert zaman aşımı, süreç ağacı temizleme (taskkill /T /F) ve 1 MiB çıktı sınırı. ÖNEMLİ: Bu bir güvenlik sandbox'ı değildir."
-                .to_string(),
+        isolation_note: if appcontainer {
+            format!(
+                "AppContainer istenmiş; sandbox oluşturma/temizleme durumu: {}. Windows güvenlik negatifleri henüz ürün kabulü değildir.",
+                sandbox_cleanup_error
+                    .as_deref()
+                    .or(sandbox_error.as_deref())
+                    .unwrap_or("hata yok")
+            )
+        } else {
+            "Açık güvenilen yerel mod: sandbox uygulanmadı; güvenilmeyen kod için kullanılamaz."
+                .to_string()
+        },
         total_cases: results.len(),
         total_duration_ms,
         captured_output_bytes,
@@ -280,6 +325,104 @@ fn execute_case(
             stderr_log: Some(stderr_name),
         },
         captured_bytes,
+    ))
+}
+
+fn execute_case_appcontainer(
+    sandbox: &AppContainerSession,
+    run_dir: &Path,
+    case: &TestCase,
+    default_timeout_ms: u64,
+) -> Result<(CaseResult, usize), String> {
+    let timeout_ms = case.timeout_ms.unwrap_or(default_timeout_ms).max(100);
+    let start = Instant::now();
+    let repro_command = if case.args.is_empty() {
+        case.command.clone()
+    } else {
+        format!("{} {}", case.command, case.args.join(" "))
+    };
+    let execution = match sandbox.execute(&case.command, &case.args, timeout_ms) {
+        Ok(result) => result,
+        Err(error) => {
+            return Ok((
+                CaseResult {
+                    id: case.id.clone(),
+                    title: case.title.clone(),
+                    status: TestStatus::Blocked,
+                    oracle_claim: OracleClaim::OutcomeUnverified,
+                    expected_outcome: case.expected_outcome.clone(),
+                    actual_outcome: format!("AppContainer başlatması engellendi: {error}"),
+                    exit_code: None,
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: start.elapsed().as_millis(),
+                    action_steps: vec![format!("AppContainer komutu: {repro_command}")],
+                    failures: vec![error],
+                    unverified_notes: vec![
+                        "Güvenlik başlatma hatasında normal süreç fallback'i yapılmadı".to_string(),
+                    ],
+                    repro_command,
+                    stdout_log: None,
+                    stderr_log: None,
+                },
+                0,
+            ));
+        }
+    };
+    let stdout_text = String::from_utf8_lossy(&execution.stdout).to_string();
+    let stderr_text = String::from_utf8_lossy(&execution.stderr).to_string();
+    let truncated = execution.stdout.ends_with(b"[stdout truncated at 1 MiB]")
+        || execution.stderr.ends_with(b"[stderr truncated at 1 MiB]");
+    fs::create_dir_all(run_dir.join("logs"))
+        .map_err(|error| format!("logs dizini oluşturulamadı: {error}"))?;
+    let stdout_name = format!("logs/{}.stdout.log", sanitize_id(&case.id));
+    let stderr_name = format!("logs/{}.stderr.log", sanitize_id(&case.id));
+    fs::write(run_dir.join(&stdout_name), &execution.stdout)
+        .map_err(|error| format!("stdout log yazılamadı: {error}"))?;
+    fs::write(run_dir.join(&stderr_name), &execution.stderr)
+        .map_err(|error| format!("stderr log yazılamadı: {error}"))?;
+    let mut eval = evaluate_oracle(
+        sandbox.workspace(),
+        &case.oracle,
+        execution.exit_code,
+        execution.timed_out,
+        &stdout_text,
+        &stderr_text,
+    );
+    if truncated && eval.status == TestStatus::Pass {
+        eval.status = TestStatus::Inconclusive;
+        eval.claim = OracleClaim::OutcomeUnverified;
+        eval.unverified_notes
+            .push("AppContainer çıktısı kesildi; PASS doğrulanamadı".to_string());
+    }
+    let bytes = execution.stdout.len() + execution.stderr.len();
+    Ok((
+        CaseResult {
+            id: case.id.clone(),
+            title: case.title.clone(),
+            status: eval.status,
+            oracle_claim: eval.claim,
+            expected_outcome: case.expected_outcome.clone(),
+            actual_outcome: eval.actual_outcome,
+            exit_code: execution.exit_code,
+            timed_out: execution.timed_out,
+            output_truncated: truncated,
+            duration_ms: start.elapsed().as_millis(),
+            action_steps: vec![
+                format!("özel çalışma kopyası: {}", sandbox.workspace().display()),
+                format!("AppContainer komutu: {repro_command}"),
+                format!(
+                    "zaman sınırı: {timeout_ms} ms; Job Object süreç ve bellek sınırları etkin"
+                ),
+                "bağımsız oracle değerlendirmesi yapıldı".to_string(),
+            ],
+            failures: eval.failures,
+            unverified_notes: eval.unverified_notes,
+            repro_command,
+            stdout_log: Some(stdout_name),
+            stderr_log: Some(stderr_name),
+        },
+        bytes,
     ))
 }
 
@@ -457,12 +600,51 @@ mod tests {
             }"#
         .to_string();
         fs::write(&suite_path, suite).expect("suite");
-        let out = run_suite(&suite_path, &dir, &dir.join("ev"), true).expect("run untrusted");
+        let out =
+            run_suite(&suite_path, &dir, &dir.join("ev"), true, false).expect("run untrusted");
         assert!(!marker.exists(), "untrusted code MUST NOT execute");
         assert_eq!(out.report.cases[0].status, TestStatus::Blocked);
         assert_eq!(
             out.report.release_decision.decision,
             ReleaseDecisionKind::NeedsHumanReview
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unvalidated_appcontainer_blocks_target_execution() {
+        let dir = std::env::temp_dir().join(unique_id("eminqa_appcontainer_gate_test"));
+        fs::create_dir_all(&dir).expect("create dir");
+        fs::write(dir.join("package.json"), r#"{"name":"t"}"#).expect("pkg");
+        let suite_path = dir.join("suite.json");
+        let marker = dir.join("SHOULD_NOT_EXIST.txt");
+        let suite = serde_json::json!({
+            "schema_version":"1.0.0", "name":"appcontainer-gate", "default_timeout_ms":1000,
+            "cases":[{"id":"U1", "title":"Must not run before boundary validation", "description":"d",
+                "expected_outcome":"e", "command":"node",
+                "args":["-e", "require('fs').writeFileSync(process.argv[1], 'pwned')", marker],
+                "required":true, "oracle":{"expected_exit_code":0}}]
+        });
+        fs::write(
+            &suite_path,
+            serde_json::to_vec(&suite).expect("serialize suite"),
+        )
+        .expect("suite");
+        let out = run_suite(&suite_path, &dir, &dir.join("ev"), true, true)
+            .expect("blocked AppContainer run");
+        assert!(
+            !marker.exists(),
+            "unvalidated AppContainer must not execute target commands"
+        );
+        assert_eq!(out.report.cases[0].status, TestStatus::Blocked);
+        assert_eq!(
+            out.report.release_decision.decision,
+            ReleaseDecisionKind::NeedsHumanReview
+        );
+        assert!(
+            out.report.cases[0]
+                .actual_outcome
+                .contains("güvenlik kontrolü nedeniyle çalıştırma kapalı")
         );
         let _ = fs::remove_dir_all(&dir);
     }
