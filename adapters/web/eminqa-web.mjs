@@ -335,18 +335,20 @@ async function runExplore(opts) {
           const nonEmptyOutcome = afterAction.outcomeRegions.some((value) => value.length > 0);
           const outcomeRegionChanged = JSON.stringify(afterAction.outcomeRegions) !== JSON.stringify(probeBaseline.outcomeRegions);
           const storageChanged = afterAction.local !== beforeStorage.local || afterAction.session !== beforeStorage.session;
+          const markerInStorageAfterAction = afterAction.local.includes(marker) || afterAction.session.includes(marker);
           const structuralSubmissionSignal = afterAction.fieldCleared && nonEmptyOutcome && outcomeRegionChanged;
-          const observableAcceptance = afterAction.dom || storageChanged;
+          const observableAcceptance = afterAction.dom || markerInStorageAfterAction;
           let reloadSucceeded = true;
           await page.reload({ waitUntil: 'networkidle', timeout: 10000 }).catch(() => { reloadSucceeded = false; });
           await page.waitForTimeout(150);
           const afterReload = await page.evaluate((m) => ({
-            dom: (document.body.innerText?.includes(m) ?? false) || Array.from(document.querySelectorAll('input,textarea')).some((el) => el.value === m),
+            dom: document.body.innerText?.includes(m) ?? false,
+            input: Array.from(document.querySelectorAll('input,textarea')).some((el) => el.value === m),
             local: JSON.stringify(localStorage), session: JSON.stringify(sessionStorage),
           }), marker);
           const persisted = reloadSucceeded && (afterReload.dom || afterReload.local.includes(marker) || afterReload.session.includes(marker));
           const status = !reloadSucceeded ? 'INCONCLUSIVE' : persisted ? 'PASS' : observableAcceptance ? 'FAIL' : 'INCONCLUSIVE';
-          persistenceProbes.push({ url, status, marker, clickSucceeded, reloadSucceeded, evidence: { markerObservedAfterAction: afterAction.dom, storageChanged, inputCleared: afterAction.fieldCleared, outcomeRegionChanged, nonEmptyOutcomeRegion: nonEmptyOutcome, structuralSubmissionSignal, markerObservedAfterReload: afterReload.dom, markerInLocalStorage: afterReload.local.includes(marker), markerInSessionStorage: afterReload.session.includes(marker) } });
+          persistenceProbes.push({ url, status, marker, clickSucceeded, reloadSucceeded, evidence: { markerObservedAfterAction: afterAction.dom, markerInStorageAfterAction, storageChanged, inputCleared: afterAction.fieldCleared, outcomeRegionChanged, nonEmptyOutcomeRegion: nonEmptyOutcome, structuralSubmissionSignal, markerObservedAfterReload: afterReload.dom, markerInInputAfterReload: afterReload.input, markerInLocalStorage: afterReload.local.includes(marker), markerInSessionStorage: afterReload.session.includes(marker) } });
           replayTrace.push({ action: 'probe_reload_check', url, status, clickSucceeded, reloadSucceeded, storageChanged, persisted });
           if (status === 'FAIL') {
             findings.push({ kind: 'fake_save_not_persisted', severity: 'high', url,

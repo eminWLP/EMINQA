@@ -43,3 +43,7 @@
 ## ADR-011: MCP modern discovery'yi ekle, Tasks extension'ı müzakere edilmeden açma
 - **Karar:** MCP server mevcut legacy `initialize` + stdio yolunu korurken `2026-07-28` için `server/discover` ve request metadata sürüm doğrulaması ekler. Tasks extension, client request metadata'sında açıkça ilan edilmeden task-shaped sonuç üretmez; yürütme, iptal ve kurtarma sözleşmeleri doğrulanana kadar görev başlatma aracı sunulmaz.
 - **Gerekçe:** Güncel Tasks core protokol özelliği değil, ayrıca müzakere edilen extension'dır; istemci desteği değişkendir. Eski `2024-11-05` handshake uygulamasının üstüne rastgele `tasks/get` eklemek uyumluluk ve güvenilir iptal garantisi vermez. Önce wire contract ve host davranışı doğrulanır.
+
+## ADR-012: Yalnızca marker'a özgü veri kalıcılığını submission evidence say
+- **Karar:** local/session storage'da unrelated değişiklik yalnızca yardımcı kanıt olarak tutulur; `FAIL` için işlemden sonra sentetik marker DOM'da veya storage içinde gözlenmiş olmalıdır. Yenileme sonrası input içine geri dolan marker tek başına `PASS` değildir. Generic status/output değişimi, alan temizliği ve unrelated storage yazımı raporlanır ama tek başına başarı/başarısızlık sınıfı belirlemez.
+- **Gerekçe:** Başka bir buton yan etkisi fake-save hatası değildir; persisted draft da kayıtlı iş nesnesiyle aynı şey olmayabilir. Marker'ı bağımsız gözlenebilir bir yüzeyde aramak yanlış alarmı azaltır. Semantik belirsizlik `INCONCLUSIVE` olarak korunur.

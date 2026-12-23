@@ -44,3 +44,9 @@ Son güncelleme: 2026-12-23
 ## MCP protocol direction
 - The current official MCP core is stateless, with `server/discover` and per-request version/capability metadata. Tasks is an opt-in extension; host support varies. EminQA now implements modern discovery but has not advertised Tasks or implemented start/status/cancel/result. See the protocol audit in `VALIDATION.md` and ADR-011.
 - GitHub Actions `51434436853` for `be8410e` completed successfully.
+
+## Oracle review update
+- A counterexample review found unrelated storage mutations could formerly count as marker acceptance; this was fixed. Reloaded input values are also separated from persisted DOM/storage evidence.
+- Current matrix recheck: two durable forms PASS, transient-marker form FAIL, ambiguous Japanese notification INCONCLUSIVE, unrelated storage-only counter INCONCLUSIVE. Turkish Web Bug Lab fake-save remains INCONCLUSIVE.
+- T-008b current targeted result: 67 mutants, 65 caught, 1 equivalent, 1 unviable. Remaining benchmark requirement is independent blind evaluation.
+- Final same-code Web Bug Lab regression: 10 pages, 8 findings, root PASS, `/fake-save` INCONCLUSIVE. Independent 5-page matrix retains PASS/FAIL/INCONCLUSIVE and unrelated-storage INCONCLUSIVE. See `VALIDATION.md` for exact evidence paths and limitations.

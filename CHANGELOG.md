@@ -20,3 +20,6 @@
 ### MCP
 - Added modern `server/discover` and per-request protocol version validation while preserving legacy stdio initialization.
 - Tasks remains unadvertised until its opt-in negotiation, durable state, cancellation, restart behavior, and real client support are verified.
+### Oracle evidence tightening
+- Changed storage is no longer sufficient: storage must contain the probe marker for submission evidence. Reloaded form-field content is recorded separately and cannot alone prove PASS.
+- Tested unrelated storage-only side effect and ambiguous translated notification as INCONCLUSIVE cases.

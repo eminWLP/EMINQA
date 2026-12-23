@@ -4,7 +4,7 @@ import http from 'node:http';
 const pages = {
   '/good': `<!doctype html><html><body>
     <h1>Account note</h1><textarea aria-label="Note"></textarea><button>Store</button>
-    <output id="saved"></output><a href="/fake">日本語 form</a>
+    <output id="saved"></output><a href="/fake">日本語 form</a><a href="/side-effect">side effect form</a>
     <script>
       const input = document.querySelector('textarea');
       const output = document.querySelector('output');
@@ -34,6 +34,10 @@ const pages = {
         output.textContent = '保存しました'; input.value = '';
       };
     </script></body></html>`,
+  '/side-effect': `<!doctype html><html><body>
+    <h1>Unrelated click metric</h1><input type="text"><button>Submit</button><a href="/good">Back</a>
+    <script>document.querySelector('button').onclick=()=>localStorage.setItem('click-count',String(Number(localStorage.getItem('click-count')||'0')+1));</script>
+  </body></html>`,
 };
 
 const server = http.createServer((req, res) => {

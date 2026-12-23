@@ -74,3 +74,11 @@ Makine: Windows 11 x64 | i5-12400F (6C/12T) | 31.8 GB RAM | RTX 4060 8 GB
 - EminQA added `server/discover` for `2026-07-28`, keeps the old stdio `initialize` path, and rejects explicitly declared unsupported per-request versions. Unit tests cover discovery identity/version and rejection.
 - References: [MCP Specification](https://modelcontextprotocol.io/specification/2026-07-28), [Tasks extension overview](https://modelcontextprotocol.io/extensions/tasks/overview), [Tasks client support matrix](https://modelcontextprotocol.io/extensions/client-matrix), [OpenAI Codex MCP connections](https://developers.openai.com/learn/docs-mcp).
 - GitHub Actions run `51434436853` for `be8410e`: completed / success.
+
+## Oracle false-positive review (2026-12-23)
+- Addressed two counterexamples: an unrelated storage counter mutation no longer counts as marker acceptance; a marker restored only into an input after reload no longer satisfies PASS.
+- Latest 5-page matrix: real browser-data persistence PASS (two forms); transient marker shown then lost FAIL; Japanese generic notification INCONCLUSIVE; unrelated counter-only storage side effect INCONCLUSIVE. Each probe records marker-specific and structural evidence separately.
+- The old `/fake-save` Bug Lab result remains INCONCLUSIVE in the latest run. A generic Turkish toast is not translated or treated as proof of successful save. This means earlier `fake_save_not_persisted` validation should be considered superseded.
+- Latest 67-mutant run survivor (`precision + recall == 0` changed to product) is equivalent: precision/recall are nonnegative; when one is zero the F1 formula is zero either way, and when both are positive both guards calculate the formula. 65 caught, 1 equivalent, 1 unviable.
+- Final regression run after marker-specific storage fix: Web Bug Lab 10 pages, 8 findings; root probe PASS and `/fake-save` INCONCLUSIVE with no marker in DOM/storage and no structural submission evidence. Evidence: `evidence/v3-web-lab-final/web-report.json` (gitignored).
+- Final independent matrix after the same fix: 5 pages; persistent good forms PASS, transient marker form FAIL, generic Japanese output INCONCLUSIVE, unrelated storage-counter mutation INCONCLUSIVE. Evidence: `evidence/v3-matrix-storage/web-report.json` (gitignored).

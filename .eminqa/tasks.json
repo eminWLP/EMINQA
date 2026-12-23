@@ -15,7 +15,7 @@
       "title": "Language-independent persistence evidence across UI variants",
       "status": "in_progress",
       "acceptance": "Good persistence PASS; observed then lost marker FAIL; semantically ambiguous result INCONCLUSIVE with evidence surfaces recorded.",
-      "notes": "A V3 recheck found previous Web Bug Lab fake-save FAIL was not reproduced by the latest method. New independent matrix produced good PASS, marker-losing Japanese fake FAIL, and generic Japanese notification INCONCLUSIVE. Existing lab page is therefore treated as INCONCLUSIVE until additional evidence is available."
+      "notes": "Current matrix: two durable forms PASS; transient marker shown then lost FAIL; generic Japanese output and unrelated storage-only counter INCONCLUSIVE. Storage must contain the probe marker for acceptance; a marker restored only in an input is not PASS. Existing Turkish lab fake-save remains INCONCLUSIVE."
     },
     {
       "id": "P2-evaluation",
