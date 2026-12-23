@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "source_run_id": "desktop-uia-1798055375812-19388-0",
+  "source_case_id": "DL-02",
+  "source_suite": "desktop-lab-control-and-bugs",
+  "target_path": "suites\\desktop-lab.json",
+  "title": "Hatalı masaüstü uygulaması: yanlış hesaplama (2+3=5 beklenir, 6 gelir)",
+  "repro_command": "eminqa desktop-run --scenario suites\\desktop-lab.json",
+  "expected_outcome": "Windows UIA arayüz, dosya kalıcılığı ve yanıt verme kontrolleri geçmeli",
+  "observed_failure": [
+    "Beklenen metin yok (ResultLabel): beklenen='Sonuc: 5', gercek='Sonuc: 6'"
+  ],
+  "status_at_capture": "FAIL",
+  "immutable_policy_note": "Bu kayıt güvenlik politikalarını veya yayın kriterlerini değiştiremez."
+}

@@ -79,6 +79,8 @@ foreach ($tc in $scenario.cases) {
     $win = Find-WindowByPid -TargetPid $proc.Id -TimeoutMs 8000
     if ($null -eq $win) {
       $failures += "Uygulama penceresi bulunamadi (PID=$($proc.Id))"
+    } elseif ($win.Current.ProcessId -ne $proc.Id) {
+      $failures += "UIA pencere PID uyusmazligi: beklenen=$($proc.Id), gercek=$($win.Current.ProcessId)"
     } else {
       $proc.Refresh()
       $peakRamBytes = [Math]::Max($peakRamBytes, $proc.WorkingSet64)

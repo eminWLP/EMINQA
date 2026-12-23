@@ -2,9 +2,11 @@ mod desktop;
 mod discover;
 mod eval;
 mod evidence;
+mod mcp;
 mod memory;
 mod model;
 mod oracle;
+mod regression;
 mod runner;
 mod security;
 mod time_util;
@@ -91,7 +93,21 @@ enum Commands {
         scenario: PathBuf,
         #[arg(long, default_value = "evidence")]
         evidence_dir: PathBuf,
+        /// Güvenilir yerel masaüstü testi için açık onay (yoksa varsayılan olarak BLOCKED)
+        #[arg(long)]
+        allow_trusted_local: bool,
     },
+    /// Doğrulanmış bir FAIL vakasını kalıcı regresyon JSON kaydına dönüştürür
+    Promote {
+        #[arg(long)]
+        report: PathBuf,
+        #[arg(long)]
+        case: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Güvenli, salt-okunur ağırlıklı stdio JSON-RPC 2.0 MCP sunucusunu başlatır
+    Mcp,
     /// Bir çalıştırma raporunu ayrı bir cevap anahtarıyla puanlar (TP/FP/TN/FN/P/R/F1)
     Eval {
         #[arg(long)]
@@ -387,8 +403,10 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
         Commands::DesktopRun {
             scenario,
             evidence_dir,
+            allow_trusted_local,
         } => {
-            let outcome = desktop::run_desktop_scenario(&scenario, &evidence_dir)?;
+            let outcome =
+                desktop::run_desktop_scenario(&scenario, &evidence_dir, allow_trusted_local)?;
             println!("=== EminQA Masaüstü UIA Çalıştırması Tamamlandı ===");
             println!("Run ID: {}", outcome.report.run_id);
             println!("Kanıt klasörü: {}", outcome.run_dir.display());
@@ -407,6 +425,19 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
                 ReleaseDecisionKind::Approved => Ok(ExitCode::SUCCESS),
                 _ => Ok(ExitCode::from(1)),
             }
+        }
+        Commands::Promote { report, case, out } => {
+            let reg = regression::promote_failure_to_regression(&report, &case, &out)?;
+            println!(
+                "Regresyon kaydı oluşturuldu: {} -> {}",
+                reg.source_case_id,
+                out.display()
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        Commands::Mcp => {
+            mcp::serve_stdio()?;
+            Ok(ExitCode::SUCCESS)
         }
         Commands::Eval { report, answer_key } => {
             let metrics = eval::evaluate_against_key(&report, &answer_key)?;

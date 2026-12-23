@@ -1,7 +1,7 @@
 # EminHub Entegrasyon Sözleşmesi (v1.0.0)
 
 > **Durum:** Taslak sözleşme. **Gerçek canlı entegrasyon DOĞRULANMADI.**
-> EminHub deposuna (`c:\Users\User\Desktop\EminHub`) izinsiz değişiklik yapılmamıştır.
+> EminHub deposuna (`<yerel-EminHub-klasörü>`) izinsiz değişiklik yapılmamıştır.
 
 ## Gözlemlenen EminHub Gerçeği (2026-12-23, salt okunur inceleme)
 - EminHub Studio (`desktop/`) Rust 2024 + WebView2 masaüstü uygulamasıdır.

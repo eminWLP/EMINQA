@@ -86,6 +86,7 @@ async function runExplore(opts) {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
     acceptDownloads: false,
+    serviceWorkers: 'block',
   });
   await isolateContext(context, baseOrigin, allowExternal);
   const page = await context.newPage();
@@ -364,6 +365,7 @@ async function runScenario(opts) {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
     acceptDownloads: false,
+    serviceWorkers: 'block',
   });
   await isolateContext(context, baseOrigin, allowExternal);
   const page = await context.newPage();

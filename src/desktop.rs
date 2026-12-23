@@ -18,7 +18,69 @@ pub struct DesktopRunOutcome {
 pub fn run_desktop_scenario(
     scenario_file: &Path,
     evidence_root: &Path,
+    allow_trusted_local: bool,
 ) -> Result<DesktopRunOutcome, String> {
+    if !allow_trusted_local {
+        let run_id = unique_id("desktop-uia");
+        let run_dir = evidence_root.join(&run_id);
+        fs::create_dir_all(&run_dir)
+            .map_err(|e| format!("kanıt dizini oluşturulamadı ({}): {e}", run_dir.display()))?;
+        let now = now_rfc3339_utc();
+        let report = RunReport {
+            schema_version: SCHEMA_VERSION.to_string(),
+            run_id,
+            suite_name: "desktop-uia-blocked".to_string(),
+            target_path: scenario_file.to_string_lossy().to_string(),
+            target_category: ProjectCategory::WindowsDesktop,
+            source_fingerprint_sha256: "blocked-by-policy".to_string(),
+            started_at: now.clone(),
+            finished_at: now,
+            os: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+            environment_notes: vec![
+                "Varsayılan fail-closed politikası: masaüstü uygulaması çalıştırılmadı."
+                    .to_string(),
+            ],
+            model_used: "none".to_string(),
+            tools_used: vec!["eminqa 0.1.0".to_string()],
+            isolation_note:
+                "OS düzeyinde sandbox yoktur; güvenilir yerel çalıştırma için --allow-trusted-local gerekir."
+                    .to_string(),
+            total_cases: 1,
+            total_duration_ms: 0,
+            captured_output_bytes: 0,
+            counts: BTreeMap::from([("BLOCKED".to_string(), 1)]),
+            cases: vec![CaseResult {
+                id: "DESKTOP-POLICY".to_string(),
+                title: "Güvenlik politikası engeli".to_string(),
+                status: TestStatus::Blocked,
+                oracle_claim: OracleClaim::OutcomeUnverified,
+                expected_outcome: "Güvenilir onay veya OS sandbox".to_string(),
+                actual_outcome:
+                    "Varsayılan güvenlik politikası: --allow-trusted-local verilmeden masaüstü uygulaması çalıştırılmaz"
+                        .to_string(),
+                exit_code: None,
+                timed_out: false,
+                output_truncated: false,
+                duration_ms: 0,
+                action_steps: vec!["güvenlik politikası: varsayılan red (fail-closed)".to_string()],
+                failures: vec![
+                    "Güvenilir yerel test için --allow-trusted-local bayrağını açıkça ekleyin."
+                        .to_string(),
+                ],
+                unverified_notes: vec!["Hiçbir süreç başlatılmadı".to_string()],
+                repro_command: format!("eminqa desktop-run --scenario {}", scenario_file.display()),
+                stdout_log: None,
+                stderr_log: None,
+            }],
+            release_decision: ReleaseDecision {
+                decision: ReleaseDecisionKind::NeedsHumanReview,
+                reasons: vec!["Masaüstü testi güvenlik politikası nedeniyle engellendi.".to_string()],
+            },
+        };
+        finalize_evidence_bundle(&run_dir, &report)?;
+        return Ok(DesktopRunOutcome { run_dir, report });
+    }
+
     let adapter = PathBuf::from("adapters/desktop/eminqa-uia.ps1");
     if !adapter.is_file() {
         return Err("adapters/desktop/eminqa-uia.ps1 bulunamadı".to_string());

@@ -1,0 +1,265 @@
+use crate::{discover, eval, evidence, memory, model, regression};
+use serde_json::{Value, json};
+use std::fs;
+use std::io::{self, BufRead, Write};
+use std::path::Path;
+
+/// Runs a minimal, zero-dependency, read-only/bounded stdio JSON-RPC 2.0 MCP server.
+/// SECURITY: Does NOT expose arbitrary command execution.
+pub fn serve_stdio() -> Result<(), String> {
+    let stdin = io::stdin();
+    let stdout = io::stdout();
+    let mut out = stdout.lock();
+
+    for line in stdin.lock().lines() {
+        let line = line.map_err(|e| format!("MCP stdin okunamadı: {e}"))?;
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let req: Value = match serde_json::from_str(trimmed) {
+            Ok(v) => v,
+            Err(e) => {
+                let err = json!({
+                    "jsonrpc": "2.0",
+                    "id": Value::Null,
+                    "error": { "code": -32700, "message": format!("Parse error: {e}") }
+                });
+                writeln!(out, "{err}").map_err(|e| e.to_string())?;
+                out.flush().map_err(|e| e.to_string())?;
+                continue;
+            }
+        };
+
+        if let Some(resp) = handle_request(&req) {
+            writeln!(out, "{resp}").map_err(|e| e.to_string())?;
+            out.flush().map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+pub fn handle_request(req: &Value) -> Option<Value> {
+    let id = req.get("id").cloned();
+    let method = req.get("method").and_then(|m| m.as_str()).unwrap_or("");
+    let params = req.get("params").cloned().unwrap_or(json!({}));
+
+    // Notifications do not receive a response.
+    if id.is_none() || method.starts_with("notifications/") {
+        return None;
+    }
+    let id = id.unwrap_or(Value::Null);
+
+    let result = match method {
+        "initialize" => Ok(json!({
+            "protocolVersion": "2024-11-05",
+            "capabilities": { "tools": {} },
+            "serverInfo": {
+                "name": "eminqa-mcp",
+                "version": "0.1.0",
+                "security_note": "Read-only and bounded verification tools only. No arbitrary command execution."
+            }
+        })),
+        "tools/list" => Ok(tools_list()),
+        "tools/call" => call_tool(&params),
+        _ => {
+            return Some(json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "error": { "code": -32601, "message": format!("Method not found: {method}") }
+            }));
+        }
+    };
+
+    Some(match result {
+        Ok(val) => json!({ "jsonrpc": "2.0", "id": id, "result": val }),
+        Err(msg) => json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "error": { "code": -32000, "message": msg }
+        }),
+    })
+}
+
+fn tools_list() -> Value {
+    json!({
+        "tools": [
+            {
+                "name": "project_inspect",
+                "description": "Salt okunur proje keşfi ve SHA-256 parmak izi (komut çalıştırmaz).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": { "path": { "type": "string" } },
+                    "required": ["path"]
+                }
+            },
+            {
+                "name": "evidence_verify",
+                "description": "Kanıt klasörünün SHA-256 manifest bütünlüğünü doğrular.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": { "run_dir": { "type": "string" } },
+                    "required": ["run_dir"]
+                }
+            },
+            {
+                "name": "release_gate",
+                "description": "Kanıt bütünlüğünü ve yayın kararını (Approved/Blocked/NeedsHumanReview) döndürür.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": { "run_dir": { "type": "string" } },
+                    "required": ["run_dir"]
+                }
+            },
+            {
+                "name": "eval_score",
+                "description": "report.json çıktısını ayrı bir cevap anahtarıyla puanlar (TP/FP/TN/FN/P/R/F1).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "report": { "type": "string" },
+                        "answer_key": { "type": "string" }
+                    },
+                    "required": ["report", "answer_key"]
+                }
+            },
+            {
+                "name": "memory_list",
+                "description": "Proje bazlı kalıcı hata hafızasını listeler.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "state_dir": { "type": "string" },
+                        "project": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "name": "regression_generate",
+                "description": "Doğrulanmış bir FAIL vakasını kalıcı regresyon JSON kaydına dönüştürür.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "report": { "type": "string" },
+                        "case_id": { "type": "string" },
+                        "out": { "type": "string" }
+                    },
+                    "required": ["report", "case_id", "out"]
+                }
+            }
+        ]
+    })
+}
+
+fn call_tool(params: &Value) -> Result<Value, String> {
+    let name = params
+        .get("name")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "tool name eksik".to_string())?;
+    let args = params.get("arguments").cloned().unwrap_or(json!({}));
+
+    let payload = match name {
+        "project_inspect" => {
+            let p = req_str(&args, "path")?;
+            let res = discover::discover_project(Path::new(&p))?;
+            serde_json::to_value(res).map_err(|e| e.to_string())?
+        }
+        "evidence_verify" => {
+            let p = req_str(&args, "run_dir")?;
+            let res = evidence::verify_evidence_bundle(Path::new(&p))?;
+            serde_json::to_value(res).map_err(|e| e.to_string())?
+        }
+        "release_gate" => {
+            let p = req_str(&args, "run_dir")?;
+            let dir = Path::new(&p);
+            let ver = evidence::verify_evidence_bundle(dir)?;
+            if !ver.valid {
+                json!({ "integrity_valid": false, "decision": "blocked", "errors": ver.errors })
+            } else {
+                let text = fs::read_to_string(dir.join("report.json"))
+                    .map_err(|e| format!("report.json okunamadı: {e}"))?;
+                let report: model::RunReport =
+                    serde_json::from_str(&text).map_err(|e| e.to_string())?;
+                json!({
+                    "integrity_valid": true,
+                    "run_id": report.run_id,
+                    "decision": report.release_decision.decision,
+                    "reasons": report.release_decision.reasons
+                })
+            }
+        }
+        "eval_score" => {
+            let rep = req_str(&args, "report")?;
+            let key = req_str(&args, "answer_key")?;
+            let res = eval::evaluate_against_key(Path::new(&rep), Path::new(&key))?;
+            serde_json::to_value(res).map_err(|e| e.to_string())?
+        }
+        "memory_list" => {
+            let state_dir = args
+                .get("state_dir")
+                .and_then(|v| v.as_str())
+                .unwrap_or(".eminqa");
+            let mut store = memory::load_memory(Path::new(state_dir))?;
+            if let Some(proj) = args.get("project").and_then(|v| v.as_str()) {
+                store.entries.retain(|e| e.project == proj);
+            }
+            serde_json::to_value(store).map_err(|e| e.to_string())?
+        }
+        "regression_generate" => {
+            let rep = req_str(&args, "report")?;
+            let case_id = req_str(&args, "case_id")?;
+            let out = req_str(&args, "out")?;
+            let res = regression::promote_failure_to_regression(
+                Path::new(&rep),
+                &case_id,
+                Path::new(&out),
+            )?;
+            serde_json::to_value(res).map_err(|e| e.to_string())?
+        }
+        other => {
+            return Err(format!(
+                "bilinmeyen veya izin verilmeyen MCP aracı: {other}"
+            ));
+        }
+    };
+
+    Ok(json!({
+        "content": [{ "type": "text", "text": serde_json::to_string_pretty(&payload).unwrap_or_default() }]
+    }))
+}
+
+fn req_str(args: &Value, key: &str) -> Result<String, String> {
+    args.get(key)
+        .and_then(|v| v.as_str())
+        .map(String::from)
+        .ok_or_else(|| format!("eksik zorunlu argüman: {key}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mcp_lists_safe_tools_only() {
+        let init = handle_request(&json!({"jsonrpc":"2.0","id":1,"method":"initialize"}))
+            .expect("init resp");
+        assert_eq!(init["result"]["serverInfo"]["name"], "eminqa-mcp");
+
+        let list = handle_request(&json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}))
+            .expect("list resp");
+        let tools = list["result"]["tools"].as_array().expect("tools arr");
+        assert!(tools.len() >= 6);
+        assert!(
+            !tools
+                .iter()
+                .any(|t| t["name"].as_str() == Some("exec_command"))
+        );
+
+        let deny = handle_request(&json!({
+            "jsonrpc":"2.0","id":3,"method":"tools/call",
+            "params":{"name":"shell_exec","arguments":{"cmd":"whoami"}}
+        }))
+        .expect("deny resp");
+        assert!(deny.get("error").is_some());
+    }
+}

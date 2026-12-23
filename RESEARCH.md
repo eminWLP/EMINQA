@@ -28,7 +28,7 @@ EminQA bu fikirlerden **yerel hafıza** ve **LLM'den ayrılmış gerçek zamanl�
 
 ## EminHub Doğrudan İnceleme Bulguları (Salt Okunur)
 
-- Depo: `c:\Users\User\Desktop\EminHub` (değiştirilmedi).
+- Depo: `<yerel-EminHub-klasörü>` (değiştirilmedi).
 - Ana ürün: `desktop/` (EminHub Studio — Rust 2024 + WebView2 Runtime).
 - `src/eminhub/` Python katmanı dondurulmuş uyumluluk katmanıdır.
 - Mevcut MCP desteği **dışa yöneliktir** (`eminhub-cli.exe mcp <klasör>` salt okunur listeleme/okuma/arama sunar).
