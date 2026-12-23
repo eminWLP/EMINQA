@@ -28,3 +28,4 @@
 - CLI suite/web/desktop execution tasks remain disabled until trust authorization and process cancellation can be enforced. Real MCP host compatibility remains unverified.
 - Added an opt-in MCP Tasks slice for asynchronous, read-only project inspection and retrieval/cancellation.
 - Applied MCP task TTL pruning on store load, get, cancel, and create; added expired/live/active record boundary coverage.
+- Evaluation metrics now exclude blocked, inconclusive, not-run, unsupported, and flaky cases from TP/FP/TN/FN and expose them as unresolved IDs.

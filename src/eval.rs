@@ -20,6 +20,7 @@ pub struct EvalMetrics {
     pub false_positives: usize,
     pub true_negatives: usize,
     pub false_negatives: usize,
+    pub unresolved_case_ids: Vec<String>,
     pub precision: f64,
     pub recall: f64,
     pub f1: f64,
@@ -47,16 +48,25 @@ pub fn evaluate_against_key(report_path: &Path, key_path: &Path) -> Result<EvalM
 
     let (mut tp, mut fp, mut tn, mut fn_count) = (0usize, 0usize, 0usize, 0usize);
     let mut missing = Vec::new();
+    let mut unresolved = Vec::new();
 
     for (id, &is_buggy) in &key.expected_defects {
         let Some(&status) = actual_map.get(id.as_str()) else {
             missing.push(id.clone());
             continue;
         };
-        let flagged_defect = matches!(
-            status,
-            TestStatus::Fail | TestStatus::Inconclusive | TestStatus::Blocked
-        );
+        let flagged_defect = match status {
+            TestStatus::Fail => true,
+            TestStatus::Pass => false,
+            TestStatus::NotRun
+            | TestStatus::Unsupported
+            | TestStatus::Inconclusive
+            | TestStatus::Flaky
+            | TestStatus::Blocked => {
+                unresolved.push(id.clone());
+                continue;
+            }
+        };
         match (is_buggy, flagged_defect) {
             (true, true) => tp += 1,
             (false, true) => fp += 1,
@@ -74,6 +84,7 @@ pub fn evaluate_against_key(report_path: &Path, key_path: &Path) -> Result<EvalM
         false_positives: fp,
         true_negatives: tn,
         false_negatives: fn_count,
+        unresolved_case_ids: unresolved,
         precision,
         recall,
         f1,
@@ -263,6 +274,42 @@ mod tests {
                     stdout_log: None,
                     stderr_log: None,
                 },
+                CaseResult {
+                    id: "C8".to_string(),
+                    title: "uncertain".to_string(),
+                    status: TestStatus::Inconclusive,
+                    oracle_claim: OracleClaim::OutcomeUnverified,
+                    expected_outcome: "e".to_string(),
+                    actual_outcome: "unknown".to_string(),
+                    exit_code: None,
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: 0,
+                    action_steps: vec![],
+                    failures: vec![],
+                    unverified_notes: vec!["insufficient evidence".to_string()],
+                    repro_command: "x".to_string(),
+                    stdout_log: None,
+                    stderr_log: None,
+                },
+                CaseResult {
+                    id: "C9".to_string(),
+                    title: "blocked".to_string(),
+                    status: TestStatus::Blocked,
+                    oracle_claim: OracleClaim::OutcomeUnverified,
+                    expected_outcome: "e".to_string(),
+                    actual_outcome: "not run".to_string(),
+                    exit_code: None,
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: 0,
+                    action_steps: vec![],
+                    failures: vec![],
+                    unverified_notes: vec!["blocked by policy".to_string()],
+                    repro_command: "x".to_string(),
+                    stdout_log: None,
+                    stderr_log: None,
+                },
             ],
             release_decision: ReleaseDecision {
                 decision: ReleaseDecisionKind::Blocked,
@@ -280,6 +327,8 @@ mod tests {
                 ("C5".to_string(), true),
                 ("C6".to_string(), true),
                 ("C7".to_string(), true),
+                ("C8".to_string(), true),
+                ("C9".to_string(), false),
                 ("MISSING".to_string(), true),
             ]),
         };
@@ -292,6 +341,7 @@ mod tests {
         assert_eq!(m.true_negatives, 1);
         assert_eq!(m.false_negatives, 3);
         assert_eq!(m.total_evaluated, 7);
+        assert_eq!(m.unresolved_case_ids, vec!["C8", "C9"]);
         assert_eq!(m.missing_case_ids, vec!["MISSING"]);
         assert!((m.precision - 2.0 / 3.0).abs() < 1e-6);
         assert!((m.recall - 0.4).abs() < 1e-6);

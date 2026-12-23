@@ -101,3 +101,8 @@ Makine: Windows 11 x64 | i5-12400F (6C/12T) | 31.8 GB RAM | RTX 4060 8 GB
 - Added unit coverage for expired terminal record removal, preservation of an unexpired terminal record, preservation of active work, and idempotent pruning.
 - `cargo fmt`: exit 0; `cargo test`: 19/19 passed; `cargo clippy --all-targets -- -D warnings`: exit 0; `cargo run -- doctor`: exit 0; `git diff --check`: exit 0.
 - GitHub Actions run `51438233074` for preceding commit `5cf1ebe` completed successfully. The TTL change is local until its commit is pushed and a new CI run completes.
+
+## Evaluation uncertainty classification (2026-12-23)
+- `eminqa eval` now scores only `PASS` and `FAIL` statuses in TP/FP/TN/FN. `INCONCLUSIVE`, `BLOCKED`, `NOT_RUN`, `UNSUPPORTED`, and `FLAKY` are reported separately in `unresolved_case_ids` and excluded from `total_evaluated`.
+- Expanded the eval integration test with inconclusive and blocked labeled cases; both remain unresolved and do not alter confusion counts. This prevents unexecuted/uncertain outcomes from inflating defect detection metrics.
+- `cargo fmt`, `cargo test` (19/19), Clippy, Doctor, and `git diff --check` passed after this change. Blind benchmark work remains open.

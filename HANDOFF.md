@@ -62,3 +62,8 @@ Son güncelleme: 2026-12-23
 - Added a boundary test proving expired terminal records are removed while unexpired and working records are retained.
 - `cargo fmt`, `cargo test` (19/19), `cargo clippy --all-targets -- -D warnings`, `cargo run -- doctor`, and `git diff --check` passed. GitHub CI for preceding commit `5cf1ebe` completed successfully (run `51438233074`); this TTL correction still needs commit/push and CI verification.
 - Next MCP slice: add persistence/restart and expiry endpoint-level tests with isolated state directories; then assess task concurrency/cancellation limits. Host interoperability remains unverified.
+
+## Evaluation classification correction (2026-12-23)
+- `eminqa eval` no longer counts `INCONCLUSIVE`, `BLOCKED`, `NOT_RUN`, `UNSUPPORTED`, or `FLAKY` as detected/not-detected defects. These IDs appear under `unresolved_case_ids` and do not affect confusion metrics or `total_evaluated`.
+- Integration coverage now includes blocked and inconclusive labeled cases. Local format, 19/19 tests, Clippy, Doctor and diff checks passed.
+- Independent blind benchmark and ≥30-case external fixture set remain open; this change improves score validity but does not complete P2.
