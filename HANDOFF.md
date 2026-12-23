@@ -40,3 +40,7 @@ Son güncelleme: 2026-12-23
 - Latest web oracle matrix: correct English localStorage form PASS; Japanese transient-marker non-persistent form FAIL; Japanese generic notification without data evidence INCONCLUSIVE. Existing Turkish Web Bug Lab `/fake-save` is now INCONCLUSIVE on recheck; the former FAIL claim was not reproduced because the submitted marker was neither visible after action nor in browser storage and no persistence surface was available. Keep this limitation explicit.
 - Latest `src/eval.rs` mutation run: 67 total, 65 caught, 1 equivalent survivor, 1 unviable. `cargo fmt --check`, `cargo test` 14/14 and Clippy passed.
 - P1 oracle and P2 benchmark/mutation remain active. Current independent matrix is not a blind benchmark. Next inspect/verify CI after push, then build a separated answer-key benchmark and MCP task lifecycle.
+
+## MCP protocol direction
+- The current official MCP core is stateless, with `server/discover` and per-request version/capability metadata. Tasks is an opt-in extension; host support varies. EminQA now implements modern discovery but has not advertised Tasks or implemented start/status/cancel/result. See the protocol audit in `VALIDATION.md` and ADR-011.
+- GitHub Actions `51434436853` for `be8410e` completed successfully.

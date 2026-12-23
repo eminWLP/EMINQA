@@ -6,7 +6,7 @@ Durumlar kanıta göre tutulur. `BLOCKED`, `INCONCLUSIVE` veya araç eksikliği 
 
 - [ ] **P1 / WEB-ORACLE:** Form kalıcılık oracle'ını dil ve arayüz varyantlarında doğrula. Kabul: sağlam uygulama `PASS`; sentetik değeri işlem sonrası gösterip yeniden açınca kaybeden uygulama `FAIL`; yalnızca genel/semantiği bilinmeyen bildirim `INCONCLUSIVE`; her karar için DOM, tarayıcı deposu, alan sıfırlama ve yeniden açma kanıtı raporlanır.
 - [ ] **P2 / T-008b:** `src/eval.rs` mutasyon survivor'larını sınıflandır; bağımsız kör benchmark ekle. Kabul: tüm survivor'lar caught/equivalent/unviable diye gerekçeli sınıflanır; benchmark cevap anahtarı runner'dan ayrıdır; en az 30 pozitif/negatif vaka ve örneklem büyüklüğü raporlanır.
-- [ ] **P3 / MCP-TASK:** MCP task start/status/cancel/result ve kurtarma yaşam döngüsü. Kabul: uzun görev kimliği, tekrar başlatma, iptal, eşzamanlılık/izin negatif testleri; keyfi komut ve sınırsız dosya erişimi yok.
+- [ ] **P3 / MCP-TASK:** Güncel MCP Tasks opt-in extension'ı ve geriye uyumlu görev araçları. Kabul: uzun görev kimliği, tekrar başlatma, iptal, eşzamanlılık/izin negatif testleri; keyfi komut ve sınırsız dosya erişimi yok. `server/discover` eklendi; task capability ve runner henüz yok.
 
 ## Sonraki bağımlı işler
 

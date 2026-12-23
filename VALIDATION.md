@@ -67,3 +67,10 @@ Makine: Windows 11 x64 | i5-12400F (6C/12T) | 31.8 GB RAM | RTX 4060 8 GB
 - `src/eval.rs`: mutation suite increased to 67 mutants. Latest completed run: 65 caught, 1 semantically equivalent survivor (`precision + recall == 0` guard changed to multiplication; for nonnegative rates result remains zero in both affected cases), 1 unviable. Unit test coverage includes unequal/equal denominators, zero denominators, mixed confusion counts, and missing IDs.
 - Latest local `cargo fmt --check`, `cargo test` (14/14), and `cargo clippy --all-targets -- -D warnings` passed before the last successful mutation run. GitHub CI is pending until this V3 change is pushed.
 - Limits remain: the matrix is an in-repository fixture, not a blind third-party benchmark; generic success notifications without observable submitted data remain inconclusive; no server DB/IndexedDB/cookie inspection.
+
+## MCP protocol audit (2026-12-23)
+- Official MCP core currently describes stateless requests with per-request capability negotiation and `server/discover`; Tasks is an opt-in extension, not a core feature. The extension requires the client to declare `io.modelcontextprotocol/tasks` in request `_meta`; servers return task handles only when negotiated and must persist task state before replying.
+- The community client matrix lists ChatGPT Tasks support as partial and does not establish Codex task-extension support. Therefore EminQA does not claim interoperable task workflows yet and does not advertise the extension.
+- EminQA added `server/discover` for `2026-07-28`, keeps the old stdio `initialize` path, and rejects explicitly declared unsupported per-request versions. Unit tests cover discovery identity/version and rejection.
+- References: [MCP Specification](https://modelcontextprotocol.io/specification/2026-07-28), [Tasks extension overview](https://modelcontextprotocol.io/extensions/tasks/overview), [Tasks client support matrix](https://modelcontextprotocol.io/extensions/client-matrix), [OpenAI Codex MCP connections](https://developers.openai.com/learn/docs-mcp).
+- GitHub Actions run `51434436853` for `be8410e`: completed / success.

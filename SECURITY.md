@@ -24,3 +24,8 @@ Test edilen her proje, kaynak kod, web sayfası ve uygulama çıktısı **güven
 - Kişisel dosya erişimi veya kimlik bilgisi kaydetme.
 - Yönetici yetkisi (UAC elevation) isteme.
 - Hedef proje kaynak kodunu sessizce değiştirme.
+
+## MCP görev ve capability sınırı
+
+- `server/discover` yalnızca uygulanan `tools` capability'sini ilan eder. Tasks extension ve görev başlatma yetkisi; kalıcı task store, cooperative cancel, restart recovery ve istemci capability negotiation gerçek testlerle eklenmeden ilan edilmemelidir.
+- MCP tool açıklaması güvenlik mekanizması değildir. Gelecekteki test başlatma aracı ayrıca hedef türünü, trust politikasını, kaynak sınırını ve kullanıcı onayının nerede verildiğini doğrulamalıdır.

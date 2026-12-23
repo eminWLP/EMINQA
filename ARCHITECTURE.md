@@ -38,7 +38,7 @@ flowchart TD
 | Playwright web adaptörü | `adapters/web/eminqa-web.mjs`, `src/web.rs` | Keşif, senaryo ve state graph/replay var; oracle bazı formlarda dürüstçe `INCONCLUSIVE` |
 | Windows masaüstü UIA adaptörü | `adapters/desktop/eminqa-uia.ps1`, `src/desktop.rs` | Uygulandı; otonom desktop world model yok |
 | Oyun adaptör sözleşmesi | `docs/GAME_ADAPTER_CONTRACT.md` | Sözleşme hazır; gerçek oyun ajanı yok |
-| MCP sunucusu | `src/mcp.rs` | Senkron güvenli araçlar var; uzun görev start/status/cancel/result yok |
+| MCP sunucusu | `src/mcp.rs` | 2026-07-28 `server/discover` ve legacy initialize ile senkron güvenli araçlar; Tasks extension/task lifecycle yok |
 | Değerlendirme/mutasyon | `src/eval.rs` | TP/FP/TN/FN ve metrikler var; bağımsız kör benchmark yok |
 | Regresyon | `src/regression.rs` | FAIL promote çekirdeği var; tam geliştirici döngüsü yok |
 | EminHub sözleşme istemcisi | `docs/EMINHUB_CONTRACT.md` | Sözleşme taslağı, canlı entegrasyon doğrulanmadı |

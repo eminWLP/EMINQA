@@ -5,6 +5,7 @@ use std::io::{self, BufRead, Write};
 use std::path::Path;
 
 const MAX_RPC_LINE_BYTES: usize = 1024 * 1024; // 1 MiB
+const CURRENT_PROTOCOL_VERSION: &str = "2026-07-28";
 
 /// Runs a minimal, zero-dependency, read-only/bounded stdio JSON-RPC 2.0 MCP server.
 /// SECURITY: Does NOT expose arbitrary command execution and caps incoming line size.
@@ -71,7 +72,37 @@ pub fn handle_request(req: &Value) -> Option<Value> {
     }
     let id = id.unwrap_or(Value::Null);
 
+    if method != "server/discover"
+        && let Some(version) = params
+            .get("_meta")
+            .and_then(|meta| meta.get("io.modelcontextprotocol/protocolVersion"))
+            .and_then(Value::as_str)
+        && version != CURRENT_PROTOCOL_VERSION
+    {
+        return Some(json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "error": {
+                "code": -32002,
+                "message": format!("Unsupported protocol version: {version}")
+            }
+        }));
+    }
+
     let result = match method {
+        "server/discover" => Ok(json!({
+            "resultType": "complete",
+            "supportedVersions": [CURRENT_PROTOCOL_VERSION],
+            "capabilities": { "tools": {} },
+            "_meta": {
+                "io.modelcontextprotocol/serverInfo": {
+                    "name": "eminqa-mcp",
+                    "version": env!("CARGO_PKG_VERSION")
+                }
+            },
+            "instructions": "EminQA exposes bounded project inspection, evidence and regression tools. It never exposes arbitrary command execution.",
+            "cacheScope": "public"
+        })),
         "initialize" => Ok(json!({
             "protocolVersion": "2024-11-05",
             "capabilities": { "tools": {} },
@@ -372,6 +403,20 @@ mod tests {
 
     #[test]
     fn mcp_lists_safe_tools_only() {
+        let discovery = handle_request(&json!({
+            "jsonrpc":"2.0","id":0,"method":"server/discover",
+            "params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}
+        }))
+        .expect("discovery response");
+        assert_eq!(
+            discovery["result"]["supportedVersions"][0],
+            CURRENT_PROTOCOL_VERSION
+        );
+        assert_eq!(
+            discovery["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"],
+            "eminqa-mcp"
+        );
+
         let init = handle_request(&json!({"jsonrpc":"2.0","id":1,"method":"initialize"}))
             .expect("init resp");
         assert_eq!(init["result"]["serverInfo"]["name"], "eminqa-mcp");
@@ -392,6 +437,13 @@ mod tests {
         }))
         .expect("deny resp");
         assert!(deny.get("error").is_some());
+
+        let unsupported = handle_request(&json!({
+            "jsonrpc":"2.0","id":4,"method":"tools/list",
+            "params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2025-11-25"}}
+        }))
+        .expect("unsupported version response");
+        assert_eq!(unsupported["error"]["code"], -32002);
     }
 
     #[test]

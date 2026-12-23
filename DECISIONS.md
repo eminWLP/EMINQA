@@ -39,3 +39,7 @@
 ## ADR-010: Başarı metnini anlamlandıramadığımızda belirsizliği koru
 - **Karar:** Kalıcılık probe'u her uygun formda temiz başlangıçtan çalışır ve marker görünmesi, tarayıcı depoları, alanın sıfırlanması, erişilebilir status/output bölgesinin değişmesi ve yenileme sonrası marker varlığı gibi kanıtları ayrı raporlar. Yalnızca alan sıfırlaması veya marker içermeyen genel bildirim, kaydın başarıyla kabul edildiğini ispatlamaz; bu durumda `INCONCLUSIVE` kalır. İşlem sonrası marker doğrulanıp yeniden açmada kaybolursa `FAIL`; yeniden açmada bulunursa `PASS`.
 - **Gerekçe:** Dil bağımsız yapı sinyalleri yararlıdır fakat genel durum/uyarı metni hata bildirimi de olabilir. Bu sinyalleri kesin başarı saymak yanlış alarm üretir. Ayrı kanıt alanları sonraki oracle/model incelemesini destekler; sahte veri kalıcılığı iddiası üretmez.
+
+## ADR-011: MCP modern discovery'yi ekle, Tasks extension'ı müzakere edilmeden açma
+- **Karar:** MCP server mevcut legacy `initialize` + stdio yolunu korurken `2026-07-28` için `server/discover` ve request metadata sürüm doğrulaması ekler. Tasks extension, client request metadata'sında açıkça ilan edilmeden task-shaped sonuç üretmez; yürütme, iptal ve kurtarma sözleşmeleri doğrulanana kadar görev başlatma aracı sunulmaz.
+- **Gerekçe:** Güncel Tasks core protokol özelliği değil, ayrıca müzakere edilen extension'dır; istemci desteği değişkendir. Eski `2024-11-05` handshake uygulamasının üstüne rastgele `tasks/get` eklemek uyumluluk ve güvenilir iptal garantisi vermez. Önce wire contract ve host davranışı doğrulanır.

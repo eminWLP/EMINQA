@@ -19,7 +19,7 @@ Bu plan, `docs/ENGINEERING_DIRECTIVE_V3.md` hedeflerini mevcut, doğrulanmış r
 | P0 | Rust çekirdeği, CLI, kanıt bütünlüğü, fail-closed davranış, görev kayıtları | Uygulandı; geniş güvenlik değerlendirmesi açık |
 | P1 | Web oracle: pozitif/negatif/dil varyantlarında kanıtlı PASS/FAIL/INCONCLUSIVE; yeniden yükleme ve gözlenebilir kalıcılık raporu | Kısmi; mevcut bug-lab fake-save sonucu yeniden denetleniyor |
 | P2 | Değerlendirme ve benchmark: ayrı cevap anahtarı, en az 30 kör/karışık vaka, ölçüm aralıkları, tekrar üretim; cargo-mutants survivor sınıflandırması | Devam ediyor; benchmark henüz yok |
-| P3 | MCP görev yaşam döngüsü: start/status/cancel/result; kalıcı kimlik, limitler, eşzamanlılık ve iptal negatif testleri | Kısmi; şu an yalnızca senkron araçlar |
+| P3 | MCP task lifecycle: current opt-in Tasks extension + backward-compatible local tools, start/status/cancel/result; durable ID, limits, concurrency and cancel negative tests | Kısmi; `server/discover` 2026-07-28 eklendi, tasks extension henüz ilan edilmiyor |
 | P4 | Web adaptörü: SPA, formlar, ağ koşulları, çok aşamalı akış, erişilebilirlik, görsel değişim; dil bağımsız test fixture matrisi | Kısmi; temel keşif var |
 | P5 | Hedef planlama/World Model: açık hedef sözleşmesi, durum grafiği, risk/coverage önceliği, replay determinism ≥95% tanımlı örneklerde | Kısmi; graph/replay var, hedef planlama yok |
 | P6 | Experience/regression: doğrulanmış hata → test, düzeltme sonrası replay, hassasiyet kapsamı, yinelenme metriği | Kısmi; promote var, otomatik döngü yok |

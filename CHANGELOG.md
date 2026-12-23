@@ -16,3 +16,7 @@
 ### Validation
 - Local Rust checks: fmt, 14 tests, Clippy; local browser matrix: PASS/FAIL/INCONCLUSIVE cases verified.
 - 67 evaluation mutants: 65 caught, 1 semantically equivalent survivor, 1 unviable.
+
+### MCP
+- Added modern `server/discover` and per-request protocol version validation while preserving legacy stdio initialization.
+- Tasks remains unadvertised until its opt-in negotiation, durable state, cancellation, restart behavior, and real client support are verified.

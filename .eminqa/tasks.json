@@ -30,7 +30,8 @@
       "phase": "MCP task management",
       "title": "Persistent start/status/cancel/result task lifecycle",
       "status": "planned",
-      "acceptance": "Restart-safe task IDs, cancellation, concurrency and authorization negative tests; no arbitrary shell or unbounded file access."
+      "acceptance": "Restart-safe task IDs, cancellation, concurrency and authorization negative tests; no arbitrary shell or unbounded file access.",
+      "notes": "Modern server/discover is implemented, but the separately negotiated Tasks extension is not advertised. Follow the official extension and host support matrix; do not claim task interoperability until a real client verifies it."
     },
     {
       "id": "P4-web-adapter",
