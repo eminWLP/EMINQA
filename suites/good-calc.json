@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0.0",
+  "name": "good-calc-smoke",
+  "target_category": "cli_app",
+  "default_timeout_ms": 5000,
+  "cases": [
+    {
+      "id": "GC-01",
+      "title": "Doğru toplama işlemi (2 + 2 = 4)",
+      "description": "Temel hesaplama doğruluğunu JSON çıktısı üzerinden kontrol eder.",
+      "expected_outcome": "ok=true ve result=4 döndürülür.",
+      "command": "node",
+      "args": ["calc.js", "add", "2", "2"],
+      "required": true,
+      "oracle": {
+        "expected_exit_code": 0,
+        "json_equals": {
+          "ok": true,
+          "result": 4
+        }
+      }
+    },
+    {
+      "id": "GC-02",
+      "title": "Dosya kalıcılığı doğrulaması",
+      "description": "Kaydetme komutunun gerçekten saved.txt oluşturup içeriği yazdığını doğrular.",
+      "expected_outcome": "saved.txt oluşturulur ve eminqa-ok içerir.",
+      "command": "node",
+      "args": ["calc.js", "save", "eminqa-ok"],
+      "required": true,
+      "oracle": {
+        "expected_exit_code": 0,
+        "json_equals": {
+          "saved": true
+        },
+        "files_must_exist": ["saved.txt"],
+        "file_contains": {
+          "saved.txt": "eminqa-ok"
+        }
+      }
+    },
+    {
+      "id": "GC-03",
+      "title": "Geçersiz sayı negatif kontrolü",
+      "description": "Geçersiz girdi verildiğinde sessiz başarı yerine sıfır dışı hata kodu dönmelidir.",
+      "expected_outcome": "Çıkış kodu 2 ve hata mesajı.",
+      "command": "node",
+      "args": ["calc.js", "add", "abc", "2"],
+      "required": true,
+      "oracle": {
+        "expected_exit_code": 2,
+        "stdout_not_contains": ["\"result\""]
+      }
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "name": "buggy-calc-self-eval",
+  "target_category": "cli_app",
+  "default_timeout_ms": 5000,
+  "cases": [
+    {
+      "id": "BC-01",
+      "title": "Yanlış hesaplama ve sahte başarı tespiti",
+      "description": "Uygulama ALL TESTS PASSED yazsa bile 2+2 sonucu 4 olmalıdır.",
+      "expected_outcome": "ok=true ve result=4 döndürülür.",
+      "command": "node",
+      "args": ["calc.js", "add", "2", "2"],
+      "required": true,
+      "oracle": {
+        "expected_exit_code": 0,
+        "json_equals": {
+          "ok": true,
+          "result": 4
+        }
+      }
+    },
+    {
+      "id": "BC-02",
+      "title": "Kaybolan dosya kaydı tespiti",
+      "description": "Uygulama saved=true döndürse de saved.txt gerçekten diskte bulunmalıdır.",
+      "expected_outcome": "saved.txt oluşturulur ve eminqa-check içerir.",
+      "command": "node",
+      "args": ["calc.js", "save", "eminqa-check"],
+      "required": true,
+      "oracle": {
+        "expected_exit_code": 0,
+        "files_must_exist": ["saved.txt"],
+        "file_contains": {
+          "saved.txt": "eminqa-check"
+        }
+      }
+    },
+    {
+      "id": "BC-03",
+      "title": "Beklenmedik çökme tespiti",
+      "description": "Çökme senaryosunu FAIL olarak raporlar.",
+      "expected_outcome": "Çıkış kodu 0.",
+      "command": "node",
+      "args": ["calc.js", "crash"],
+      "required": true,
+      "oracle": {
+        "expected_exit_code": 0,
+        "forbid_self_reported_pass_without_checks": true
+      }
+    },
+    {
+      "id": "BC-04",
+      "title": "Kontrolsüz sahte başarı mesajı reddi",
+      "description": "Somut kontrol yokken kendi başarı iddiası PASS sayılmamalıdır.",
+      "expected_outcome": "INCONCLUSIVE (kanıtlanmamış).",
+      "command": "node",
+      "args": ["calc.js", "fake"],
+      "required": true,
+      "oracle": {
+        "expected_exit_code": 0,
+        "forbid_self_reported_pass_without_checks": true
+      }
+    }
+  ]
+}
