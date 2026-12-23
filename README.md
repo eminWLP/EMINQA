@@ -49,6 +49,9 @@ eminqa run --suite <paket.json> --target <proje> --appcontainer
 # Yerleşik Windows UI Automation masaüstü testi (varsayılan fail-closed)
 .\target\release\eminqa.exe desktop-run --scenario suites\desktop-lab.json --allow-trusted-local
 
+# Mevcut ve seçtiğiniz masaüstü sürecinin yapısını salt okunur keşfet (PID'yi Görev Yöneticisi'nden alın)
+eminqa desktop-discover --pid <PID>
+
 # Kanıt bütünlüğü ve yayın kapısı
 .\target\release\eminqa.exe verify <run-dir>
 .\target\release\eminqa.exe gate --run-dir <run-dir>

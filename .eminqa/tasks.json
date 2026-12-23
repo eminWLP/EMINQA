@@ -58,8 +58,9 @@
       "id": "P7-desktop",
       "phase": "Desktop adapter",
       "title": "Autonomous UIA discovery with safe visual fallback",
-      "status": "planned",
-      "acceptance": "Real positive and negative desktop prototypes with reproducible findings."
+      "status": "in_progress",
+      "acceptance": "Real positive and negative desktop prototypes with reproducible findings.",
+      "notes": "Added desktop-discover for an explicitly selected PID. It inventories bounded UIA structure without reading control values or performing actions. Tested against the repository WinForms fixture: 8 controls and Topla/Kaydet button candidates returned; evidence manifest verified."
     },
     {
       "id": "P8-game",
@@ -93,8 +94,9 @@
       "id": "P12-product",
       "phase": "GUI and shipping",
       "title": "Turkish GUI, install/update/uninstall, release integrity and licensing",
-      "status": "planned",
-      "acceptance": "Clean install and release package checks on Windows without paid signing dependency."
+      "status": "in_progress",
+      "acceptance": "Clean install and release package checks on Windows without paid signing dependency.",
+      "notes": "User-scope NSIS script and CI install/uninstall smoke are in progress; first CI exposed compiler path detection failure after successful NSIS installation. Wrapper now checks the installed NSIS directory; rerun pending."
     }
   ]
 }

@@ -102,6 +102,13 @@ enum Commands {
         #[arg(long)]
         allow_trusted_local: bool,
     },
+    /// Belirtilen süreç penceresini UI Automation ile salt okunur keşfeder
+    DesktopDiscover {
+        #[arg(long)]
+        pid: u32,
+        #[arg(long, default_value = "evidence")]
+        evidence_dir: PathBuf,
+    },
     /// Doğrulanmış bir FAIL vakasını kalıcı regresyon JSON kaydına dönüştürür
     Promote {
         #[arg(long)]
@@ -436,6 +443,28 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
             match outcome.report.release_decision.decision {
                 ReleaseDecisionKind::Approved => Ok(ExitCode::SUCCESS),
                 _ => Ok(ExitCode::from(1)),
+            }
+        }
+        Commands::DesktopDiscover { pid, evidence_dir } => {
+            let outcome = desktop::discover_desktop_process(pid, &evidence_dir)?;
+            println!("=== Masaüstü Arayüz Keşfi ===");
+            println!("PID: {pid}");
+            println!("Kanıt klasörü: {}", outcome.run_dir.display());
+            if let Some(case) = outcome.report.cases.first() {
+                println!("Durum: {:?} — {}", case.status, case.actual_outcome);
+                for failure in &case.failures {
+                    println!("  -> {failure}");
+                }
+            }
+            if outcome
+                .report
+                .cases
+                .iter()
+                .any(|case| case.status == TestStatus::Blocked)
+            {
+                Ok(ExitCode::from(1))
+            } else {
+                Ok(ExitCode::SUCCESS)
             }
         }
         Commands::Promote { report, case, out } => {

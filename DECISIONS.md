@@ -1,5 +1,16 @@
 # DECISIONS.md — Mimari Karar Kayıtları (ADR)
 
+## ADR-2026-12-24 — AppContainer doğrulama kapısı
+- AppContainer API ve runner entegrasyonu Windows'ta uygulanıyor, ancak güvenlik doğrulama sabiti gerçek negatif sınır testleri geçene kadar kapalı kalıyor. İlk süreç başlatmaları `0xC0000142` ile başarısız oldu; hedef uygulama çalıştırılmasına izin verilmedi.
+- AppContainer VM olarak kabul edilmez. Dosya erişimi, ağ, UI/süreç etkileşimi, reparse point ve çökme temizliği için gerçek karşıt kanıtlar ile özel kopya TOCTOU sertleştirmesi tamamlanmadan güvenilmeyen koşu açılamaz.
+
+## ADR-2026-12-24 — Masaüstü keşfi kapsamı
+- İlk masaüstü keşif adımı mevcut ve kullanıcı tarafından açıkça seçilen PID üzerinde salt okunur UI Automation sorgusudur. Kontrol değerleri okunmaz; tıklama/yazma yapılmaz; çıktı 600 öğe ve süre 15 saniye ile sınırlandırılır.
+- Keşif raporu ürün kalitesi için `INCONCLUSIVE` kalır. UI ağacının bulunması ürün davranışının doğru olduğunu göstermez.
+
+## ADR-2026-12-24 — Windows kurulum paketi
+- Ücretsiz yerel dağıtım için NSIS seçildi; kurulum yönetici istemez, `$LOCALAPPDATA\Programs\EminQA` altında kalır ve yalnızca kurduğu dosyaları kaldırır. CI paketi, kurulumu, doctor komutunu ve kaldırmayı sınar.
+
 ## ADR-001: Faz 1 Bağımlılıkları ve Rust-First Yaklaşımı
 - **Karar:** `eminqa` tek bir Rust binary crate olarak `clap`, `serde`, `serde_json`, `sha2` ile geliştirilir.
 - **Gerekçe:** Windows GNU (`stable-x86_64-pc-windows-gnu`) ortamında C/OpenSSL bağımlılığı olmadan hızlı, taşınabilir, düşük bellekli ve tamamı MIT/Apache-2.0 lisanslı derleme sağlar.

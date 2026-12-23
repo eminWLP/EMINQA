@@ -13,7 +13,7 @@ Durumlar kanıta göre tutulur. `BLOCKED`, `INCONCLUSIVE` veya araç eksikliği 
 - [ ] **WEB-EXPLORE:** Çok aşamalı form, SPA, yavaş ağ, yönlendirme, çift işlem, görsel fark, uzun akış ve erişilebilirlikte fixture matrisi.
 - [ ] **WORLD-MODEL:** Hedef sözleşmesi, durum grafiği, risk/coverage önceliği, deterministic replay ve davranış çeşitliliği ölçümleri.
 - [ ] **EXPERIENCE:** Kanıtlı hata hafızası, regresyon üretme/yeniden çalıştırma, hassas veri sınırı ve geliştirici-testçi döngüsü.
-- [ ] **DESKTOP:** UIA pencereleri/kontrolleri için otonom keşif ve güvenli pozitif/negatif fixture'lar.
+- [~] **DESKTOP:** Açık PID'li salt-okunur UIA kontrol ağacı keşfi eklendi; kullanıcı verisi değerleri alınmıyor ve eylem yapılmıyor. Hedef odaklı etkileşim/gerçek davranış pozitif-negatif fixture doğrulaması açık.
 - [ ] **GAME:** Ücretsiz gerçek prototipte hedef odaklı hareket, girdi ve telemetri ayrımı, save/load ve frametime.
 - [ ] **SECURITY:** Windows OS izolasyonu, TOCTOU, süreç ağacı, kaynak sınırı, ağ ve hassas kanıt incelemesi.
 - [~] **SECURITY / APPCONTAINER:** Windows API tabanlı AppContainer profil/süreç deneme yolu kodlandı; gerçek süreçler `0xC0000142` ile sonlandı. Kaynak güvenlik kilidi kapalı ve CLI hedef çalıştırmasını `BLOCKED` yapıyor. ACL/TOCTOU ve gerçek negatif testler geçmeden açılamaz.

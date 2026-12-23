@@ -17,11 +17,19 @@ try {
     if (-not (Test-Path -LiteralPath $releaseExe -PathType Leaf)) { throw "Release executable missing: $releaseExe" }
 
     $compiler = Get-Command $NsisCompiler -ErrorAction SilentlyContinue
-    if (-not $compiler) {
+    $compilerPath = if ($compiler) { $compiler.Source } else { $null }
+    if (-not $compilerPath) {
+        $compilerCandidates = @()
+        if (${env:ProgramFiles(x86)}) { $compilerCandidates += (Join-Path ${env:ProgramFiles(x86)} "NSIS\makensis.exe") }
+        if ($env:ProgramFiles) { $compilerCandidates += (Join-Path $env:ProgramFiles "NSIS\makensis.exe") }
+        if ($env:ChocolateyInstall) { $compilerCandidates += (Join-Path $env:ChocolateyInstall "bin\makensis.exe") }
+        $compilerPath = $compilerCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    }
+    if (-not $compilerPath) {
         throw "NSIS compiler not found. Install the free NSIS compiler and rerun; no installer was produced."
     }
     New-Item -ItemType Directory -Path $distDir -Force | Out-Null
-    & $compiler.Source "/DEMINQA_VERSION=$Version" "/DSOURCE_DIR=$repoRoot\target\release" "/DOUTPUT_DIR=$distDir" "/DREPO_DIR=$repoRoot" $scriptPath
+    & $compilerPath "/DEMINQA_VERSION=$Version" "/DSOURCE_DIR=$repoRoot\target\release" "/DOUTPUT_DIR=$distDir" "/DREPO_DIR=$repoRoot" $scriptPath
     if ($LASTEXITCODE -ne 0) { throw "NSIS failed with exit code $LASTEXITCODE" }
 
     $installer = Join-Path $distDir "EminQA-Setup-$Version-x64.exe"

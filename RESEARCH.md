@@ -46,3 +46,8 @@ EminQA bu fikirlerden **yerel hafıza** ve **LLM'den ayrılmış gerçek zamanl�
 - Python: Kurulu değil (yalnızca Windows Store alias'ı mevcut)
 - Playwright CLI: Kurulu değil
 - `cargo-mutants`: Kurulu değil
+
+## Windows AppContainer ve dağıtım kaynakları (2026-12-24)
+
+- Microsoft [Implementing an AppContainer](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer) ve [UpdateProcThreadAttribute](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute) belgeleri incelendi. AppContainer SID'si `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` ile verilir; capability listesi verilmemesi ağ yeteneklerini açmaz. AppContainer tek başına genel VM/host izolasyonu değildir; EminQA dosya/masaüstü ve süreç negatif testleri geçmeden kod yürütmesini etkinleştirmez.
+- [NSIS lisans sayfası](https://nsis.sourceforge.io/License) incelendi. Ana kod zlib/libpng şartlarına sahiptir, NSIS LZMA modülü CPL-1.0 altındadır; paketleme aracı için ücretli hizmet/API gerekmez.
