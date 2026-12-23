@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-23T21:18:00Z",
+  "updated_at": "2026-12-23T21:23:00Z",
   "tasks": [
     {
       "id": "P0-core",
@@ -23,7 +23,7 @@
       "title": "Classify cargo-mutants survivors and create independent blind benchmark",
       "status": "in_progress",
       "acceptance": "Survivors classified with evidence; separate answer key; at least 30 labeled positive/negative cases and sample size reported.",
-      "notes": "Test matrix covers mixed counts, equal precision/recall, and zero denominators. Latest 67-mutant run: 65 caught, one equivalent survivor, one unviable. Eval excludes nonterminal/uncertain statuses from TP/FP/TN/FN and reports unresolved IDs. Independent blind benchmark remains open."
+      "notes": "Test matrix covers mixed counts, equal precision/recall, and zero denominators. Latest targeted run: 67 mutants, 65 caught, one equivalent survivor, one unviable. Eval excludes nonterminal/uncertain statuses from TP/FP/TN/FN and reports unresolved IDs. Independent blind benchmark remains open."
     },
     {
       "id": "P3-mcp-tasks",

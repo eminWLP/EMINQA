@@ -67,3 +67,7 @@ Son güncelleme: 2026-12-23
 - `eminqa eval` no longer counts `INCONCLUSIVE`, `BLOCKED`, `NOT_RUN`, `UNSUPPORTED`, or `FLAKY` as detected/not-detected defects. These IDs appear under `unresolved_case_ids` and do not affect confusion metrics or `total_evaluated`.
 - Integration coverage now includes blocked and inconclusive labeled cases. Local format, 19/19 tests, Clippy, Doctor and diff checks passed.
 - Independent blind benchmark and ≥30-case external fixture set remain open; this change improves score validity but does not complete P2.
+
+## Evaluation mutation recheck (2026-12-23)
+- Latest targeted `cargo mutants --file src/eval.rs --jobs 2`: 67 mutants, 65 caught, 1 unviable, 1 equivalent survivor. Survivor is `precision + recall == 0` → `precision * recall == 0`; nonnegative rates make the guard equivalent for F1 zero detection.
+- Blind benchmark remains outstanding; in-repository fixture metrics are not independent benchmark evidence.
