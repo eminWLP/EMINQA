@@ -1,5 +1,9 @@
 # AGENTS.md — EminQA Ajan Çalışma Kuralları
 
+## Geçerli ana direktif
+
+`docs/ENGINEERING_DIRECTIVE_V3.md` V3.0 ürün ve mühendislik hedeflerinin kalıcı kaydıdır. İş sırası, kabul hedefleri ve mevcut kanıt `MASTER_PLAN.md`, `TASKS.md`, `HANDOFF.md` ve `VALIDATION.md` içinde yönetilir. V3.0'daki ölçüm hedeflerini gerçekleşmiş sonuç gibi sunma; bağımsız kanıt olmadan ürün kabulü verme.
+
 Bu depo **EminQA** projesidir: farklı yazılım projelerini gerçek kullanıcı davranışları üzerinden test eden bağımsız, yerel öncelikli, Rust çekirdekli kalite kontrol platformu.
 
 ## Devralma Protokolü (Codex / Antigravity / İnsan)

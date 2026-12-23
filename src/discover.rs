@@ -5,6 +5,13 @@ use std::path::Path;
 use std::process::Command;
 
 fn tool_available(name: &str) -> bool {
+    if name == "cargo-mutants" {
+        return Command::new("cargo")
+            .args(["mutants", "--version"])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false);
+    }
     Command::new("where")
         .arg(name)
         .output()

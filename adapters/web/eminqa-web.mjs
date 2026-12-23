@@ -302,8 +302,16 @@ async function runExplore(opts) {
       // Metamorphic reload-persistence probe (zero-LLM). Judge observable data effects,
       // not translated success copy: DOM and browser storage before and after reload.
       if (hasEmptyTextInput && domInfo.buttons.length > 0 && pageErrors.length === 0) {
+        // Earlier generic button exploration may have changed the page. Start the probe
+        // from a fresh state so its before/after observations belong to this action.
+        let probeResetSucceeded = true;
+        await page.reload({ waitUntil: 'networkidle', timeout: 10000 }).catch(() => { probeResetSucceeded = false; });
         const marker = `eminqa_probe_${slug}`;
-        const filled = await page.evaluate((m) => {
+        const probeBaseline = await page.evaluate(() => ({
+          outcomeRegions: Array.from(document.querySelectorAll('[role="status"], [role="alert"], [aria-live], output'))
+            .map((el) => (el.innerText || el.textContent || '').trim()),
+        }));
+        const filled = probeResetSucceeded && await page.evaluate((m) => {
           const el = document.querySelector('input[type="text"], input:not([type]), textarea');
           if (!el) return false;
           el.value = m;
@@ -319,9 +327,15 @@ async function runExplore(opts) {
           await page.waitForTimeout(150);
           const afterAction = await page.evaluate((m) => ({
             dom: document.body.innerText?.includes(m) ?? false,
+            fieldCleared: !Array.from(document.querySelectorAll('input[type="text"], input:not([type]), textarea')).some((el) => el.value === m),
+            outcomeRegions: Array.from(document.querySelectorAll('[role="status"], [role="alert"], [aria-live], output'))
+              .map((el) => (el.innerText || el.textContent || '').trim()),
             local: JSON.stringify(localStorage), session: JSON.stringify(sessionStorage),
           }), marker);
+          const nonEmptyOutcome = afterAction.outcomeRegions.some((value) => value.length > 0);
+          const outcomeRegionChanged = JSON.stringify(afterAction.outcomeRegions) !== JSON.stringify(probeBaseline.outcomeRegions);
           const storageChanged = afterAction.local !== beforeStorage.local || afterAction.session !== beforeStorage.session;
+          const structuralSubmissionSignal = afterAction.fieldCleared && nonEmptyOutcome && outcomeRegionChanged;
           const observableAcceptance = afterAction.dom || storageChanged;
           let reloadSucceeded = true;
           await page.reload({ waitUntil: 'networkidle', timeout: 10000 }).catch(() => { reloadSucceeded = false; });
@@ -332,13 +346,22 @@ async function runExplore(opts) {
           }), marker);
           const persisted = reloadSucceeded && (afterReload.dom || afterReload.local.includes(marker) || afterReload.session.includes(marker));
           const status = !reloadSucceeded ? 'INCONCLUSIVE' : persisted ? 'PASS' : observableAcceptance ? 'FAIL' : 'INCONCLUSIVE';
-          persistenceProbes.push({ url, status, marker, clickSucceeded, reloadSucceeded, evidence: { markerObservedAfterAction: afterAction.dom, storageChanged, markerObservedAfterReload: afterReload.dom, markerInLocalStorage: afterReload.local.includes(marker), markerInSessionStorage: afterReload.session.includes(marker) } });
+          persistenceProbes.push({ url, status, marker, clickSucceeded, reloadSucceeded, evidence: { markerObservedAfterAction: afterAction.dom, storageChanged, inputCleared: afterAction.fieldCleared, outcomeRegionChanged, nonEmptyOutcomeRegion: nonEmptyOutcome, structuralSubmissionSignal, markerObservedAfterReload: afterReload.dom, markerInLocalStorage: afterReload.local.includes(marker), markerInSessionStorage: afterReload.session.includes(marker) } });
           replayTrace.push({ action: 'probe_reload_check', url, status, clickSucceeded, reloadSucceeded, storageChanged, persisted });
           if (status === 'FAIL') {
             findings.push({ kind: 'fake_save_not_persisted', severity: 'high', url,
               detail: `İşlemden sonra veri DOM veya depolamada gözlendi, ancak yenileme sonrasında hiçbir kontrol edilen kalıcılık yüzeyinde bulunamadı ("${marker}").`,
               screenshot: screenshotDesktop });
           }
+        } else {
+          persistenceProbes.push({
+            url,
+            status: 'INCONCLUSIVE',
+            marker,
+            clickSucceeded: false,
+            reloadSucceeded: probeResetSucceeded,
+            evidence: { probeStarted: false, reason: probeResetSucceeded ? 'text input unavailable after reset' : 'page reset failed' },
+          });
         }
       }
 

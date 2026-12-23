@@ -1,96 +1,99 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-23T20:10:00Z",
+  "updated_at": "2026-12-23T20:42:24Z",
   "tasks": [
     {
-      "id": "T-001",
-      "phase": "Phase 0",
-      "title": "Workspace and toolchain inspection",
-      "status": "done",
-      "owner": "antigravity",
-      "notes": "Windows 11, rustc 1.100.0 gnu, rustfmt 1.11.0, node 24.19.0, Chrome 159.",
-      "updated_at": "2026-12-23T19:45:30Z"
+      "id": "P0-core",
+      "phase": "Product foundation",
+      "title": "Rust CLI, evidence, fail-closed execution, MCP basics, Windows UIA, web exploration",
+      "status": "implemented_with_open_limits",
+      "acceptance": "Existing implemented features are regression-tested; OS isolation and broad external validation remain open."
     },
     {
-      "id": "T-002",
-      "phase": "Phase 0",
-      "title": "Dependency research and read-only EminHub inspection",
-      "status": "done",
-      "owner": "antigravity",
-      "notes": "EminHub inspected read-only; no modifications made.",
-      "updated_at": "2026-12-23T19:45:30Z"
+      "id": "P1-web-oracle",
+      "phase": "Web oracle",
+      "title": "Language-independent persistence evidence across UI variants",
+      "status": "in_progress",
+      "acceptance": "Good persistence PASS; observed then lost marker FAIL; semantically ambiguous result INCONCLUSIVE with evidence surfaces recorded.",
+      "notes": "A V3 recheck found previous Web Bug Lab fake-save FAIL was not reproduced by the latest method. New independent matrix produced good PASS, marker-losing Japanese fake FAIL, and generic Japanese notification INCONCLUSIVE. Existing lab page is therefore treated as INCONCLUSIVE until additional evidence is available."
     },
     {
-      "id": "T-003",
-      "phase": "Phase 0",
-      "title": "Architecture, security, threat model, ADR, and EminHub contract docs",
-      "status": "done",
-      "owner": "antigravity",
-      "notes": "All docs created and updated through ADR-007.",
-      "updated_at": "2026-12-23T19:45:30Z"
+      "id": "P2-evaluation",
+      "phase": "Benchmark and mutation",
+      "title": "Classify cargo-mutants survivors and create independent blind benchmark",
+      "status": "in_progress",
+      "acceptance": "Survivors classified with evidence; separate answer key; at least 30 labeled positive/negative cases and sample size reported.",
+      "notes": "Test matrix covers mixed counts, equal precision/recall, and zero denominators. Latest 67-mutant run: 65 caught, one equivalent survivor, one unviable. cargo-mutants detection in doctor was fixed and reports installed tool correctly."
     },
     {
-      "id": "T-004",
-      "phase": "Phase 1",
-      "title": "Independent Rust core CLI, oracle, evidence, memory, release gate",
-      "status": "done",
-      "owner": "antigravity",
-      "notes": "Verified at target/release/eminqa.exe (2.9 MB).",
-      "updated_at": "2026-12-23T19:45:30Z"
+      "id": "P3-mcp-tasks",
+      "phase": "MCP task management",
+      "title": "Persistent start/status/cancel/result task lifecycle",
+      "status": "planned",
+      "acceptance": "Restart-safe task IDs, cancellation, concurrency and authorization negative tests; no arbitrary shell or unbounded file access."
     },
     {
-      "id": "T-005",
-      "phase": "Phase 1",
-      "title": "Self-validation CLI fixtures",
-      "status": "done",
-      "owner": "antigravity",
-      "notes": "good-calc 3/3 Pass Approved; buggy-calc 3 Fail + 1 Inconclusive Blocked; unsupported exit 2.",
-      "updated_at": "2026-12-23T19:45:30Z"
+      "id": "P4-web-adapter",
+      "phase": "Web adapter",
+      "title": "Multi-stage, SPA, network, visual, accessibility, and long-flow coverage",
+      "status": "planned",
+      "acceptance": "Document a verified capability matrix using positive and negative fixtures."
     },
     {
-      "id": "T-005b",
-      "phase": "Phase 1.1",
-      "title": "Independent audit, security hardening, and negative tests",
-      "status": "done",
-      "owner": "antigravity",
-      "notes": "Reparse-point check, unique_id, taskkill /T /F, --untrusted block, run.in_progress, output truncation flag, rustfmt installed, 8/8 unit tests passed.",
-      "updated_at": "2026-12-23T19:45:30Z"
+      "id": "P5-world-model",
+      "phase": "Adaptive exploration",
+      "title": "Goal planning, world model, coverage/risk exploration, and deterministic replay",
+      "status": "planned",
+      "acceptance": "Explicit goal contract and measured state, action, behavior-diversity, and replay metrics."
     },
     {
-      "id": "T-006",
-      "phase": "Phase 2",
-      "title": "Playwright web adapter, bug lab, and zero-LLM DOM exploration",
-      "status": "done",
-      "owner": "antigravity",
-      "notes": "web-explore v2 caught 8 real bugs with 0 false alarms on control page; web-run passed WL-01 and caught WL-02/03/04.",
-      "updated_at": "2026-12-23T19:45:30Z"
+      "id": "P6-experience",
+      "phase": "Regression and developer loop",
+      "title": "Verified experience memory and bounded developer-test iteration",
+      "status": "planned",
+      "acceptance": "Regression replay, stop limits, ownership boundaries, and privacy isolation."
     },
     {
-      "id": "T-007",
-      "phase": "Phase 3",
-      "title": "Windows desktop UI Automation / FlaUI adapter",
-      "status": "pending",
-      "owner": "unassigned",
-      "notes": "Next concrete phase.",
-      "updated_at": "2026-12-23T19:45:30Z"
+      "id": "P7-desktop",
+      "phase": "Desktop adapter",
+      "title": "Autonomous UIA discovery with safe visual fallback",
+      "status": "planned",
+      "acceptance": "Real positive and negative desktop prototypes with reproducible findings."
     },
     {
-      "id": "T-006b",
-      "phase": "Phase 2",
-      "title": "Autonomous state graph, replay, and metamorphic persistence probe",
-      "status": "done",
-      "owner": "codex",
-      "notes": "Real local Web Bug Lab: 10 pages/states, 8 graph edges, 9 findings, fake-save caught, control page persisted; evidence recorded in VALIDATION.md.",
-      "updated_at": "2026-12-23T20:10:00Z"
+      "id": "P8-game",
+      "phase": "Game adapter",
+      "title": "Goal-oriented game testing prototype",
+      "status": "planned",
+      "acceptance": "Free playable prototype, real input, goal and obstacle tests, save/load and frame-time evidence."
     },
     {
-      "id": "T-012b",
-      "phase": "Phase 8",
-      "title": "Bound MCP evidence reads and reproduction report inputs",
-      "status": "done",
-      "owner": "codex",
-      "notes": "Evidence and report reads constrained to expected files and 4 MiB; added negative tests; 13 Rust tests pass.",
-      "updated_at": "2026-12-23T20:10:00Z"
+      "id": "P9-security",
+      "phase": "Security",
+      "title": "OS isolation and resilience review",
+      "status": "planned",
+      "acceptance": "Negative tests for process, filesystem, network, resource, evidence and task boundaries."
+    },
+    {
+      "id": "P10-provider",
+      "phase": "Optional AI",
+      "title": "Provider-independent optional reasoning adapter",
+      "status": "planned",
+      "acceptance": "Level 0/1 remain usable without provider or quota; untrusted text cannot alter policy."
+    },
+    {
+      "id": "P11-eminHub",
+      "phase": "Integration",
+      "title": "Versioned EminHub package and sample client",
+      "status": "planned",
+      "acceptance": "Contract tests separated from any claimed live EminHub validation."
+    },
+    {
+      "id": "P12-product",
+      "phase": "GUI and shipping",
+      "title": "Turkish GUI, install/update/uninstall, release integrity and licensing",
+      "status": "planned",
+      "acceptance": "Clean install and release package checks on Windows without paid signing dependency."
     }
   ]
 }

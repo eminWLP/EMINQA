@@ -34,3 +34,9 @@ Son güncelleme: 2026-12-23
 - Five survivors remain in metric denominator/zero-guard arithmetic and need individual review. This is partial mutation evidence, not a complete mutation pass. Broad 412-mutant run was stopped after initial results to keep the run bounded.
 - Next: inspect the five surviving mutants, add tests for zero-denominator boundaries if needed, then proceed to a wider blind benchmark. `cargo-mutants` remains an optional developer tool and is not added as a build dependency.
 - GitHub Actions `51431018474` for commit `d03b189` completed successfully (format, Clippy, unit tests, release build).
+
+## V3.0 current handoff (2026-12-23)
+- Full directive copied to `docs/ENGINEERING_DIRECTIVE_V3.md`; `AGENTS.md` points to it. Plan and human/machine task boards refreshed.
+- Latest web oracle matrix: correct English localStorage form PASS; Japanese transient-marker non-persistent form FAIL; Japanese generic notification without data evidence INCONCLUSIVE. Existing Turkish Web Bug Lab `/fake-save` is now INCONCLUSIVE on recheck; the former FAIL claim was not reproduced because the submitted marker was neither visible after action nor in browser storage and no persistence surface was available. Keep this limitation explicit.
+- Latest `src/eval.rs` mutation run: 67 total, 65 caught, 1 equivalent survivor, 1 unviable. `cargo fmt --check`, `cargo test` 14/14 and Clippy passed.
+- P1 oracle and P2 benchmark/mutation remain active. Current independent matrix is not a blind benchmark. Next inspect/verify CI after push, then build a separated answer-key benchmark and MCP task lifecycle.

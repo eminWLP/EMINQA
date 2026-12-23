@@ -6,3 +6,13 @@
 - Faz 1 Rust çekirdeği (`eminqa`): `discover`, `run`, `verify`, `gate`, `status`, `memory`, `doctor` komutları.
 - Bağımsız test oracle, SHA-256 kanıt manifesti, Türkçe özet rapor üretimi.
 - Öz-doğrulama örnek uygulamaları (`fixtures/good-calc` ve `fixtures/buggy-calc`).
+
+## [V3.0 engineering start] - 2026-12-23
+### Changed
+- Archived V3.0 product directive and refreshed architecture, prioritized plan, security limitations, and human/machine task state.
+- Web persistence probes now reset to a clean state and report marker, local/session storage, input reset, and accessible outcome-region evidence separately. Ambiguous translated notifications remain INCONCLUSIVE.
+- Added multilingual web persistence fixtures for durable, transient-marker, and generic-notification outcomes.
+- Expanded evaluation metric tests for mixed/equal denominators and zero cases; fixed Doctor's cargo-mutants detection by invoking `cargo mutants --version`.
+### Validation
+- Local Rust checks: fmt, 14 tests, Clippy; local browser matrix: PASS/FAIL/INCONCLUSIVE cases verified.
+- 67 evaluation mutants: 65 caught, 1 semantically equivalent survivor, 1 unviable.

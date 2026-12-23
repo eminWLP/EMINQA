@@ -487,6 +487,13 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
 }
 
 fn check_tool(name: &str) -> bool {
+    if name == "cargo-mutants" {
+        return Command::new("cargo")
+            .args(["mutants", "--version"])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false);
+    }
     let flag = if name == "py" { "-V" } else { "--version" };
     if name == "npm" && cfg!(windows) {
         return Command::new("npm.cmd")

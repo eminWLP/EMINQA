@@ -35,3 +35,7 @@
 ## ADR-009: Web kalıcılık sondasında dile bağımsız kanıt
 - **Karar:** Metamorfik kayıt sondası başarı metni aramaz. Sentetik değeri gönderir; işlem sonrası DOM'da (form dışı görünür içerik) ve local/session storage'da gözler, yenilemeden sonra aynı kanıt yüzeylerini kontrol eder. Gözlem yetersizse `INCONCLUSIVE`, işlem sonrası veri gözlenip yenilemeden sonra kaybolursa `FAIL`, yenilemeden sonra bulunursa `PASS` üretir.
 - **Gerekçe:** Dil/arayüz kopyası başarı kanıtı değildir. Form alanında hâlâ duran sentetik değer de kaydedilmiş veri sayılmaz. Tarayıcı içi depolar ve sayfa içeriği bağımsız gözlem yüzeyleridir; sunucu tarafı depolama veya görünmeyen iş kuralları bu sonda ile kanıtlanamaz.
+
+## ADR-010: Başarı metnini anlamlandıramadığımızda belirsizliği koru
+- **Karar:** Kalıcılık probe'u her uygun formda temiz başlangıçtan çalışır ve marker görünmesi, tarayıcı depoları, alanın sıfırlanması, erişilebilir status/output bölgesinin değişmesi ve yenileme sonrası marker varlığı gibi kanıtları ayrı raporlar. Yalnızca alan sıfırlaması veya marker içermeyen genel bildirim, kaydın başarıyla kabul edildiğini ispatlamaz; bu durumda `INCONCLUSIVE` kalır. İşlem sonrası marker doğrulanıp yeniden açmada kaybolursa `FAIL`; yeniden açmada bulunursa `PASS`.
+- **Gerekçe:** Dil bağımsız yapı sinyalleri yararlıdır fakat genel durum/uyarı metni hata bildirimi de olabilir. Bu sinyalleri kesin başarı saymak yanlış alarm üretir. Ayrı kanıt alanları sonraki oracle/model incelemesini destekler; sahte veri kalıcılığı iddiası üretmez.

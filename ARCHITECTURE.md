@@ -23,7 +23,7 @@ flowchart TD
     EVI --> GATE
 ```
 
-## Mevcut Uygulama Durumu (Faz 1 Çekirdek)
+## Mevcut Uygulama Durumu (2026-12-23 kaynak denetimi)
 
 | Katman | Dosya | Durum |
 |--------|-------|-------|
@@ -34,13 +34,30 @@ flowchart TD
 | Bağımsız test oracle | `src/oracle.rs` | Uygulandı |
 | Klasik test çalıştırma motoru | `src/runner.rs` | Uygulandı |
 | Kalıcı görev ve hata hafızası | `src/memory.rs` | Uygulandı |
-| CLI (`eminqa`) & release gate | `src/main.rs` | Uygulandı |
-| Playwright web adaptörü | Faz 2 | Planlandı |
-| Windows masaüstü (UIA/FlaUI) adaptörü | Faz 3 | Planlandı |
-| Oyun adaptörleri (katmanlı) | Faz 7 | Planlandı |
-| MCP sunucusu | Faz 8 | Planlandı |
-| EminHub sözleşme istemcisi | Faz 9 | Sözleşme hazır, canlı entegrasyon doğrulanmadı |
-| Türkçe kullanıcı arayüzü | Faz 10 | Planlandı |
+| CLI (`eminqa`) & release gate | `src/main.rs` | Uygulandı; blok/unsupported kapısı var |
+| Playwright web adaptörü | `adapters/web/eminqa-web.mjs`, `src/web.rs` | Keşif, senaryo ve state graph/replay var; oracle bazı formlarda dürüstçe `INCONCLUSIVE` |
+| Windows masaüstü UIA adaptörü | `adapters/desktop/eminqa-uia.ps1`, `src/desktop.rs` | Uygulandı; otonom desktop world model yok |
+| Oyun adaptör sözleşmesi | `docs/GAME_ADAPTER_CONTRACT.md` | Sözleşme hazır; gerçek oyun ajanı yok |
+| MCP sunucusu | `src/mcp.rs` | Senkron güvenli araçlar var; uzun görev start/status/cancel/result yok |
+| Değerlendirme/mutasyon | `src/eval.rs` | TP/FP/TN/FN ve metrikler var; bağımsız kör benchmark yok |
+| Regresyon | `src/regression.rs` | FAIL promote çekirdeği var; tam geliştirici döngüsü yok |
+| EminHub sözleşme istemcisi | `docs/EMINHUB_CONTRACT.md` | Sözleşme taslağı, canlı entegrasyon doğrulanmadı |
+| Türkçe kullanıcı arayüzü ve paketleme | — | Planlanmadı/uygulanmadı |
+
+### Planlanan evrensel test bileşenlerinin mevcut karşılığı
+
+| Bileşen | Mevcut sınır |
+|---|---|
+| Observation | DOM/UIA gözlemi; kapsam adaptöre bağlı |
+| Action | Playwright senaryo/DOM tıklaması ve masaüstü UIA eylemleri; hedef planlayıcı yok |
+| World model | Web state graph var; çapraz adaptör ortak dünya modeli yok |
+| Goal planning / risk | Henüz uygulanmadı |
+| Oracle | CLI bağımsız oracle, web gözlenebilir kalıcılık probe'u, answer-key evaluator; anlamsal doğrulama kapsamı sınırlı |
+| Experience | Hata memory ve regression promote çekirdeği; strateji öğrenme/mahremiyet ayrımı sınırlı |
+| Evidence | Artifact/hash manifest ve raporlar; hassas içerik redaksiyonu kapsamı tamamlanmadı |
+| Orchestration | CLI ve senkron MCP; kurtarılabilir uzun task lifecycle yok |
+| Security policy | Fail-closed CLI ve dosya sınırları; gerçek OS sandbox henüz yok |
+| Release gate | Kanıtlı PASS koşulu ve bloklayıcı sonuçlar; ürün kabulü için yeterli değil |
 
 ## Ücretsiz Yazılım vs Ücretsiz Yapay Zekâ Çıkarımı
 

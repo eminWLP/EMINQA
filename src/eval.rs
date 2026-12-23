@@ -65,6 +65,25 @@ pub fn evaluate_against_key(report_path: &Path, key_path: &Path) -> Result<EvalM
         }
     }
 
+    let (precision, recall, f1) = metrics_from_counts(tp, fp, fn_count);
+
+    Ok(EvalMetrics {
+        name: key.name,
+        total_evaluated: tp + fp + tn + fn_count,
+        true_positives: tp,
+        false_positives: fp,
+        true_negatives: tn,
+        false_negatives: fn_count,
+        precision,
+        recall,
+        f1,
+        missing_case_ids: missing,
+        model_calls: 0,
+        extra_cost_usd: 0.0,
+    })
+}
+
+fn metrics_from_counts(tp: usize, fp: usize, fn_count: usize) -> (f64, f64, f64) {
     let precision = if tp + fp == 0 {
         0.0
     } else {
@@ -81,20 +100,7 @@ pub fn evaluate_against_key(report_path: &Path, key_path: &Path) -> Result<EvalM
         2.0 * precision * recall / (precision + recall)
     };
 
-    Ok(EvalMetrics {
-        name: key.name,
-        total_evaluated: tp + fp + tn + fn_count,
-        true_positives: tp,
-        false_positives: fp,
-        true_negatives: tn,
-        false_negatives: fn_count,
-        precision,
-        recall,
-        f1,
-        missing_case_ids: missing,
-        model_calls: 0,
-        extra_cost_usd: 0.0,
-    })
+    (precision, recall, f1)
 }
 
 #[cfg(test)]
@@ -221,6 +227,42 @@ mod tests {
                     stdout_log: None,
                     stderr_log: None,
                 },
+                CaseResult {
+                    id: "C6".to_string(),
+                    title: "second false positive".to_string(),
+                    status: TestStatus::Pass,
+                    oracle_claim: OracleClaim::OutcomeProven,
+                    expected_outcome: "e".to_string(),
+                    actual_outcome: "a".to_string(),
+                    exit_code: None,
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: 1,
+                    action_steps: vec![],
+                    failures: vec![],
+                    unverified_notes: vec![],
+                    repro_command: "x".to_string(),
+                    stdout_log: None,
+                    stderr_log: None,
+                },
+                CaseResult {
+                    id: "C7".to_string(),
+                    title: "second false negative".to_string(),
+                    status: TestStatus::Pass,
+                    oracle_claim: OracleClaim::OutcomeProven,
+                    expected_outcome: "e".to_string(),
+                    actual_outcome: "a".to_string(),
+                    exit_code: Some(0),
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: 1,
+                    action_steps: vec![],
+                    failures: vec![],
+                    unverified_notes: vec![],
+                    repro_command: "x".to_string(),
+                    stdout_log: None,
+                    stderr_log: None,
+                },
             ],
             release_decision: ReleaseDecision {
                 decision: ReleaseDecisionKind::Blocked,
@@ -236,6 +278,8 @@ mod tests {
                 ("C3".to_string(), false),
                 ("C4".to_string(), true),
                 ("C5".to_string(), true),
+                ("C6".to_string(), true),
+                ("C7".to_string(), true),
                 ("MISSING".to_string(), true),
             ]),
         };
@@ -246,13 +290,34 @@ mod tests {
         assert_eq!(m.true_positives, 2);
         assert_eq!(m.false_positives, 1);
         assert_eq!(m.true_negatives, 1);
-        assert_eq!(m.false_negatives, 1);
-        assert_eq!(m.total_evaluated, 5);
+        assert_eq!(m.false_negatives, 3);
+        assert_eq!(m.total_evaluated, 7);
         assert_eq!(m.missing_case_ids, vec!["MISSING"]);
         assert!((m.precision - 2.0 / 3.0).abs() < 1e-6);
-        assert!((m.recall - 2.0 / 3.0).abs() < 1e-6);
-        assert!((m.f1 - 2.0 / 3.0).abs() < 1e-6);
+        assert!((m.recall - 0.4).abs() < 1e-6);
+        assert!((m.f1 - 0.5).abs() < 1e-6);
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn metrics_cover_equal_counts_and_zero_denominators() {
+        let (precision, recall, f1) = metrics_from_counts(1, 1, 0);
+        assert_eq!(precision, 0.5);
+        assert_eq!(recall, 1.0);
+        assert!((f1 - 2.0 / 3.0).abs() < 1e-6);
+
+        let (precision, recall, f1) = metrics_from_counts(1, 1, 1);
+        assert_eq!(precision, 0.5);
+        assert_eq!(recall, 0.5);
+        assert_eq!(f1, 0.5);
+
+        let (precision, recall, f1) = metrics_from_counts(1, 0, 1);
+        assert_eq!(precision, 1.0);
+        assert_eq!(recall, 0.5);
+        assert!((f1 - 2.0 / 3.0).abs() < 1e-6);
+
+        assert_eq!(metrics_from_counts(0, 0, 0), (0.0, 0.0, 0.0));
+        assert_eq!(metrics_from_counts(0, 1, 1), (0.0, 0.0, 0.0));
     }
 }
