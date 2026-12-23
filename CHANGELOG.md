@@ -31,3 +31,4 @@
 - Evaluation metrics now exclude blocked, inconclusive, not-run, unsupported, and flaky cases from TP/FP/TN/FN and expose them as unresolved IDs.
 - Eval output adds answer-key-wide coverage, resolved/uncertain/blocked rates, conservative end-to-end pass rate, and critical defect miss rate; desktop lab key marks its two core defect cases critical.
 - P3 host verification attempted through installed Codex CLI and isolated config. Config parsing passed; actual `project_inspect` MCP call remains blocked by Codex local Ollama execution (no response with qwen3:8b), despite the model responding directly in Ollama CLI.
+- Corrected P3 status: Codex app-server directly discovered and called EminQA `project_inspect` successfully in a temporary profile. Model-driven selection and Codex Tasks-extension support remain unverified.

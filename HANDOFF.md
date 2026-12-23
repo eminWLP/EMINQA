@@ -86,3 +86,8 @@ Son güncelleme: 2026-12-23
 - Installed Codex CLI accepted the EminQA MCP server in a temporary isolated profile. The user profile was untouched and the temporary MCP entry was removed afterward.
 - Real tool invocation was attempted with local Ollama `qwen3:8b`. Codex did not return even a simple response during the bounded run; run cancelled. The same model answered through Ollama CLI. Do not report real host interoperability as passed.
 - Temporary-profile recursive cleanup was rejected by automatic review; the session/config entry is removed, while a temporary directory may remain under `%TEMP%`.
+
+## Codex app-server MCP direct call verified (2026-12-24)
+- Corrected the earlier blocker classification: although `codex exec` with local Ollama did not respond, the real Codex app-server MCP protocol path succeeded.
+- In an isolated temporary Codex profile: initialize succeeded; MCP status listed EminQA with one tool; ephemeral thread creation succeeded; Codex app-server `mcpServer/tool/call` successfully called read-only `project_inspect` and received the EminQA project identity.
+- Base Codex MCP tool interoperability is verified. Model-driven tool choice and MCP Tasks extension support remain unverified. Temp registration removed; recursive cleanup review restriction left a small temp profile directory.

@@ -31,7 +31,7 @@
       "title": "Persistent start/status/cancel/result task lifecycle",
       "status": "in_progress",
       "acceptance": "Restart-safe task IDs, cancellation, concurrency and authorization negative tests; no arbitrary shell or unbounded file access.",
-      "notes": "Opt-in Tasks extension runs read-only project_inspect with persisted start/status/result and cooperative cancel. Restart marks unfinished workers failed. Expiry pruning runs on load/get/cancel/create with unit coverage. Codex CLI temp config parsed, but qwen3:8b local execution yielded no response so host tool invocation remains unverified. Test execution tasks and tasks/update are also unverified."
+      "notes": "Opt-in Tasks extension runs read-only project_inspect with persisted start/status/result and cooperative cancel. Restart marks unfinished workers failed. Expiry pruning runs on load/get/cancel/create with unit coverage. Codex app-server discovered and directly called project_inspect successfully; model-driven tool selection and Tasks-extension support remain unverified. Test execution tasks and tasks/update are also unverified."
     },
     {
       "id": "P4-web-adapter",
