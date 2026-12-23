@@ -1,4 +1,4 @@
-use crate::{discover, eval, evidence, memory, model, regression};
+use crate::{discover, eval, evidence, memory, model, regression, security};
 use serde_json::{Value, json};
 use std::fs;
 use std::io::{self, BufRead, Write};
@@ -176,6 +176,30 @@ fn tools_list() -> Value {
                     },
                     "required": ["report", "case_id", "out"]
                 }
+            },
+            {
+                "name": "evidence_read",
+                "description": "Kanıt dizini içindeki report.json veya report.md dosyasını güvenli sınırlarla okur.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "run_dir": { "type": "string" },
+                        "file": { "type": "string" }
+                    },
+                    "required": ["run_dir"]
+                }
+            },
+            {
+                "name": "bug_reproduce",
+                "description": "Doğrulanmış bir FAIL vakasının tekrar üretme komutunu ve detayını döndürür (çalıştırmaz).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "report": { "type": "string" },
+                        "case_id": { "type": "string" }
+                    },
+                    "required": ["report", "case_id"]
+                }
             }
         ]
     })
@@ -259,6 +283,43 @@ fn call_tool(params: &Value) -> Result<Value, String> {
                 Path::new(&out),
             )?;
             serde_json::to_value(res).map_err(|e| e.to_string())?
+        }
+        "evidence_read" => {
+            let run_dir = req_str(&args, "run_dir")?;
+            let file = args
+                .get("file")
+                .and_then(|v| v.as_str())
+                .unwrap_or("report.md");
+            if file != "report.json" && file != "report.md" && file != "manifest.json" {
+                return Err(format!(
+                    "yalnızca report.json, report.md veya manifest.json okunabilir: {file}"
+                ));
+            }
+            let target = security::safe_join(Path::new(&run_dir), file)?;
+            let content = fs::read_to_string(&target)
+                .map_err(|e| format!("kanıt dosyası okunamadı ({file}): {e}"))?;
+            json!({ "file": file, "content": content })
+        }
+        "bug_reproduce" => {
+            let rep = req_str(&args, "report")?;
+            let case_id = req_str(&args, "case_id")?;
+            let text =
+                fs::read_to_string(&rep).map_err(|e| format!("report.json okunamadı: {e}"))?;
+            let report: model::RunReport =
+                serde_json::from_str(&text).map_err(|e| e.to_string())?;
+            let case = report
+                .cases
+                .iter()
+                .find(|c| c.id == case_id)
+                .ok_or_else(|| format!("vaka bulunamadı: {case_id}"))?;
+            json!({
+                "run_id": report.run_id,
+                "case_id": case.id,
+                "status": case.status,
+                "repro_command": case.repro_command,
+                "failures": case.failures,
+                "executed_by_mcp": false
+            })
         }
         other => {
             return Err(format!(

@@ -94,6 +94,11 @@ async function runExplore(opts) {
   const queue = [normalizedStart];
   const visitedUrls = new Set();
   const visitedStates = new Set();
+  const stateGraphNodes = [];
+  const stateGraphEdges = [];
+  const replayTrace = [];
+  let controlsTotal = 0;
+  let controlsExercised = 0;
   const findings = [];
   const pages = [];
   const startedAt = new Date().toISOString();
@@ -167,6 +172,15 @@ async function runExplore(opts) {
       const stateHash = sha16(url + '|' + domInfo.text);
       const isNewState = !visitedStates.has(stateHash);
       visitedStates.add(stateHash);
+      if (isNewState) {
+        stateGraphNodes.push({
+          state_id: stateHash,
+          url,
+          controls_count: domInfo.buttons.length + domInfo.links.length,
+        });
+      }
+      replayTrace.push({ action: 'goto', url, state_id: stateHash });
+      controlsTotal += domInfo.buttons.filter((b) => !b.disabled).length;
 
       // Enqueue same-origin links
       for (const link of domInfo.links) {
@@ -223,6 +237,7 @@ async function runExplore(opts) {
       const clickedButtons = [];
       for (const btn of domInfo.buttons) {
         if (btn.disabled) continue;
+        controlsExercised += 1;
         const label = btn.text || btn.ariaLabel || `button#${btn.idx}`;
         const beforeText = await page.evaluate(() => document.body.innerText);
         const beforeStorage = await page.evaluate(() => JSON.stringify(localStorage));
@@ -242,7 +257,19 @@ async function runExplore(opts) {
         const afterText = await page.evaluate(() => document.body.innerText);
         const afterStorage = await page.evaluate(() => JSON.stringify(localStorage));
         const afterUrl = page.url();
+        const afterHash = sha16(afterUrl + '|' + afterText);
         const raisedError = pageErrors.length > beforeErrCount;
+
+        stateGraphEdges.push({
+          from_state: stateHash,
+          action: `click:${label}`,
+          to_state: afterHash,
+          dom_changed: beforeText !== afterText,
+          storage_changed: beforeStorage !== afterStorage,
+          url_changed: beforeUrl !== afterUrl,
+          click_failed: clickFailed,
+        });
+        replayTrace.push({ action: 'click', label, url, ok: !clickFailed });
 
         clickedButtons.push({ label, clickFailed, raisedError });
 
@@ -268,6 +295,51 @@ async function runExplore(opts) {
             detail: `Butona tıklandı ancak DOM, localStorage veya URL değişmedi ("${label}").`,
             screenshot: screenshotDesktop,
           });
+        }
+      }
+
+      // Metamorphic reload-persistence probe (zero-LLM):
+      // On pages with a text input and a button, enter a synthetic marker, click the first button,
+      // and if the UI indicates success/change, reload and verify whether the marker persisted.
+      if (hasEmptyTextInput && domInfo.buttons.length > 0 && pageErrors.length === 0) {
+        const marker = `eminqa_probe_${slug}`;
+        const filled = await page.evaluate((m) => {
+          const el = document.querySelector('input[type="text"], input:not([type]), textarea');
+          if (!el) return false;
+          el.value = m;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          return true;
+        }, marker);
+        if (filled) {
+          replayTrace.push({ action: 'probe_fill', url, marker });
+          const preStorage = await page.evaluate(() => JSON.stringify(localStorage));
+          await page.locator('button').first().click({ timeout: 1500 }).catch(() => {});
+          await page.waitForTimeout(150);
+          const postText = await page.evaluate(() => (document.body.innerText || '').toLowerCase());
+          const postStorage = await page.evaluate(() => JSON.stringify(localStorage));
+          const claimedSave =
+            postText.includes('kaydedildi') ||
+            postText.includes('başarılı') ||
+            postText.includes('saved') ||
+            postText.includes('success');
+          if (claimedSave || postStorage !== preStorage) {
+            await page.reload({ waitUntil: 'networkidle', timeout: 10000 }).catch(() => {});
+            await page.waitForTimeout(150);
+            const afterReloadText = await page.evaluate(() => document.body.innerText || '');
+            const afterReloadStorage = await page.evaluate(() => JSON.stringify(localStorage));
+            const persisted = afterReloadText.includes(marker) || afterReloadStorage.includes(marker);
+            replayTrace.push({ action: 'probe_reload_check', url, claimedSave, persisted });
+            if (claimedSave && !persisted) {
+              findings.push({
+                kind: 'fake_save_not_persisted',
+                severity: 'high',
+                url,
+                detail: `Form başarı/kayıt mesajı gösterdi ancak sayfa yenilendikten sonra girilen veri ("${marker}") kalıcı olmadı.`,
+                screenshot: screenshotDesktop,
+              });
+            }
+          }
         }
       }
 
@@ -333,6 +405,18 @@ async function runExplore(opts) {
       'Bu motor deterministik DOM/erişilebilirlik keşfi yapar; gerçek insan davranışının eksiksiz simülasyonu değildir.',
     visited_pages: pages.length,
     unique_states: visitedStates.size,
+    coverage: {
+      states_discovered: stateGraphNodes.length,
+      edges_explored: stateGraphEdges.length,
+      controls_total: controlsTotal,
+      controls_exercised: controlsExercised,
+      control_coverage_ratio: controlsTotal === 0 ? 1 : Number((controlsExercised / controlsTotal).toFixed(3)),
+    },
+    state_graph: {
+      nodes: stateGraphNodes,
+      edges: stateGraphEdges,
+    },
+    replay_trace: replayTrace,
     findings_count: findings.length,
     findings,
     pages,
