@@ -1,0 +1,193 @@
+use crate::model::{RunReport, TestStatus};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AnswerKey {
+    pub schema_version: String,
+    pub name: String,
+    /// Map from case ID to whether the fixture case is ACTUALLY buggy (`true` = defect exists).
+    pub expected_defects: BTreeMap<String, bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EvalMetrics {
+    pub name: String,
+    pub total_evaluated: usize,
+    pub true_positives: usize,
+    pub false_positives: usize,
+    pub true_negatives: usize,
+    pub false_negatives: usize,
+    pub precision: f64,
+    pub recall: f64,
+    pub f1: f64,
+    pub missing_case_ids: Vec<String>,
+    pub model_calls: usize,
+    pub extra_cost_usd: f64,
+}
+
+/// Evaluates an EminQA `report.json` against a separate ground-truth `AnswerKey`.
+pub fn evaluate_against_key(report_path: &Path, key_path: &Path) -> Result<EvalMetrics, String> {
+    let report_text =
+        fs::read_to_string(report_path).map_err(|e| format!("report.json okunamadı: {e}"))?;
+    let report: RunReport = serde_json::from_str(&report_text)
+        .map_err(|e| format!("report.json ayrıştırılamadı: {e}"))?;
+
+    let key_text =
+        fs::read_to_string(key_path).map_err(|e| format!("cevap anahtarı okunamadı: {e}"))?;
+    let key: AnswerKey = serde_json::from_str(&key_text)
+        .map_err(|e| format!("cevap anahtarı ayrıştırılamadı: {e}"))?;
+
+    let mut actual_map: BTreeMap<&str, TestStatus> = BTreeMap::new();
+    for c in &report.cases {
+        actual_map.insert(c.id.as_str(), c.status);
+    }
+
+    let (mut tp, mut fp, mut tn, mut fn_count) = (0usize, 0usize, 0usize, 0usize);
+    let mut missing = Vec::new();
+
+    for (id, &is_buggy) in &key.expected_defects {
+        let Some(&status) = actual_map.get(id.as_str()) else {
+            missing.push(id.clone());
+            continue;
+        };
+        let flagged_defect = matches!(
+            status,
+            TestStatus::Fail | TestStatus::Inconclusive | TestStatus::Blocked
+        );
+        match (is_buggy, flagged_defect) {
+            (true, true) => tp += 1,
+            (false, true) => fp += 1,
+            (false, false) => tn += 1,
+            (true, false) => fn_count += 1,
+        }
+    }
+
+    let precision = if tp + fp == 0 {
+        0.0
+    } else {
+        tp as f64 / (tp + fp) as f64
+    };
+    let recall = if tp + fn_count == 0 {
+        0.0
+    } else {
+        tp as f64 / (tp + fn_count) as f64
+    };
+    let f1 = if precision + recall == 0.0 {
+        0.0
+    } else {
+        2.0 * precision * recall / (precision + recall)
+    };
+
+    Ok(EvalMetrics {
+        name: key.name,
+        total_evaluated: tp + fp + tn + fn_count,
+        true_positives: tp,
+        false_positives: fp,
+        true_negatives: tn,
+        false_negatives: fn_count,
+        precision,
+        recall,
+        f1,
+        missing_case_ids: missing,
+        model_calls: 0,
+        extra_cost_usd: 0.0,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{
+        CaseResult, OracleClaim, ProjectCategory, ReleaseDecision, ReleaseDecisionKind,
+        SCHEMA_VERSION,
+    };
+
+    #[test]
+    fn computes_precision_recall_f1() {
+        let dir = std::env::temp_dir().join(crate::time_util::unique_id("eminqa_eval_test"));
+        fs::create_dir_all(&dir).expect("mkdir");
+        let report_path = dir.join("report.json");
+        let key_path = dir.join("key.json");
+
+        let report = RunReport {
+            schema_version: SCHEMA_VERSION.to_string(),
+            run_id: "r1".to_string(),
+            suite_name: "s".to_string(),
+            target_path: ".".to_string(),
+            target_category: ProjectCategory::CliApp,
+            source_fingerprint_sha256: "x".to_string(),
+            started_at: "t0".to_string(),
+            finished_at: "t1".to_string(),
+            os: "windows".to_string(),
+            environment_notes: vec![],
+            model_used: "none".to_string(),
+            tools_used: vec![],
+            isolation_note: "n".to_string(),
+            total_cases: 2,
+            total_duration_ms: 1,
+            captured_output_bytes: 0,
+            counts: BTreeMap::new(),
+            cases: vec![
+                CaseResult {
+                    id: "C1".to_string(),
+                    title: "good".to_string(),
+                    status: TestStatus::Pass,
+                    oracle_claim: OracleClaim::OutcomeProven,
+                    expected_outcome: "e".to_string(),
+                    actual_outcome: "a".to_string(),
+                    exit_code: Some(0),
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: 1,
+                    action_steps: vec![],
+                    failures: vec![],
+                    unverified_notes: vec![],
+                    repro_command: "x".to_string(),
+                    stdout_log: None,
+                    stderr_log: None,
+                },
+                CaseResult {
+                    id: "C2".to_string(),
+                    title: "bad".to_string(),
+                    status: TestStatus::Fail,
+                    oracle_claim: OracleClaim::OutcomeProven,
+                    expected_outcome: "e".to_string(),
+                    actual_outcome: "a".to_string(),
+                    exit_code: Some(1),
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: 1,
+                    action_steps: vec![],
+                    failures: vec!["boom".to_string()],
+                    unverified_notes: vec![],
+                    repro_command: "x".to_string(),
+                    stdout_log: None,
+                    stderr_log: None,
+                },
+            ],
+            release_decision: ReleaseDecision {
+                decision: ReleaseDecisionKind::Blocked,
+                reasons: vec![],
+            },
+        };
+        let key = AnswerKey {
+            schema_version: SCHEMA_VERSION.to_string(),
+            name: "unit".to_string(),
+            expected_defects: BTreeMap::from([("C1".to_string(), false), ("C2".to_string(), true)]),
+        };
+        fs::write(&report_path, serde_json::to_string(&report).expect("ser")).expect("w1");
+        fs::write(&key_path, serde_json::to_string(&key).expect("ser")).expect("w2");
+
+        let m = evaluate_against_key(&report_path, &key_path).expect("eval");
+        assert_eq!(m.true_positives, 1);
+        assert_eq!(m.true_negatives, 1);
+        assert_eq!(m.false_positives, 0);
+        assert_eq!(m.false_negatives, 0);
+        assert!((m.f1 - 1.0).abs() < 1e-6);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

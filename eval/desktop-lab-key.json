@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0.0",
+  "name": "desktop-lab-ground-truth",
+  "expected_defects": {
+    "DL-01": false,
+    "DL-02": true,
+    "DL-03": true
+  }
+}

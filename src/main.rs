@@ -1,4 +1,6 @@
+mod desktop;
 mod discover;
+mod eval;
 mod evidence;
 mod memory;
 mod model;
@@ -41,7 +43,10 @@ enum Commands {
         target: PathBuf,
         #[arg(long, default_value = "evidence")]
         evidence_dir: PathBuf,
-        /// Güvenilmeyen proje olarak işaretler; OS sandbox yoksa çalıştırmayı BLOCKED yapar
+        /// Güvenilir yerel proje için sandbox olmadan çalıştırmaya açık onay verir
+        #[arg(long)]
+        allow_trusted_local: bool,
+        /// Güvenilmeyen proje olarak işaretler (varsayılan davranış zaten güvenli reddir)
         #[arg(long)]
         untrusted: bool,
     },
@@ -80,6 +85,20 @@ enum Commands {
         #[arg(long, default_value = "evidence")]
         evidence_dir: PathBuf,
     },
+    /// Windows UI Automation üzerinde masaüstü test senaryosu çalıştırır
+    DesktopRun {
+        #[arg(long)]
+        scenario: PathBuf,
+        #[arg(long, default_value = "evidence")]
+        evidence_dir: PathBuf,
+    },
+    /// Bir çalıştırma raporunu ayrı bir cevap anahtarıyla puanlar (TP/FP/TN/FN/P/R/F1)
+    Eval {
+        #[arg(long)]
+        report: PathBuf,
+        #[arg(long)]
+        answer_key: PathBuf,
+    },
     /// Yerel ortamı ve LLM-siz çalışabilirlik durumunu kontrol eder
     Doctor,
 }
@@ -89,6 +108,9 @@ enum MemoryAction {
     List {
         #[arg(long, default_value = ".eminqa")]
         state_dir: PathBuf,
+        /// Yalnızca belirtilen projeye ait kayıtları gösterir (çapraz proje izolasyonu)
+        #[arg(long)]
+        project: Option<String>,
     },
     Add {
         #[arg(long, default_value = ".eminqa")]
@@ -165,9 +187,11 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
             suite,
             target,
             evidence_dir,
+            allow_trusted_local,
             untrusted,
         } => {
-            let outcome = runner::run_suite(&suite, &target, &evidence_dir, untrusted)?;
+            let block_untrusted = untrusted || !allow_trusted_local;
+            let outcome = runner::run_suite(&suite, &target, &evidence_dir, block_untrusted)?;
             println!("=== EminQA Test Çalıştırması Tamamlandı ===");
             println!("Run ID: {}", outcome.report.run_id);
             println!("Kanıt klasörü: {}", outcome.run_dir.display());
@@ -259,8 +283,11 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
             Ok(ExitCode::SUCCESS)
         }
         Commands::Memory { action } => match action {
-            MemoryAction::List { state_dir } => {
-                let store = memory::load_memory(&state_dir)?;
+            MemoryAction::List { state_dir, project } => {
+                let mut store = memory::load_memory(&state_dir)?;
+                if let Some(proj) = project {
+                    store.entries.retain(|e| e.project == proj);
+                }
                 let text = serde_json::to_string_pretty(&store)
                     .map_err(|e| format!("JSON üretilemedi: {e}"))?;
                 println!("{text}");
@@ -356,6 +383,37 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
                 ReleaseDecisionKind::Approved => Ok(ExitCode::SUCCESS),
                 _ => Ok(ExitCode::from(1)),
             }
+        }
+        Commands::DesktopRun {
+            scenario,
+            evidence_dir,
+        } => {
+            let outcome = desktop::run_desktop_scenario(&scenario, &evidence_dir)?;
+            println!("=== EminQA Masaüstü UIA Çalıştırması Tamamlandı ===");
+            println!("Run ID: {}", outcome.report.run_id);
+            println!("Kanıt klasörü: {}", outcome.run_dir.display());
+            println!("Süre: {} ms", outcome.report.total_duration_ms);
+            println!(
+                "Yayın kararı: {:?}",
+                outcome.report.release_decision.decision
+            );
+            for case in &outcome.report.cases {
+                println!(
+                    "  [{:?}] {} — {} ({} ms) | {}",
+                    case.status, case.id, case.title, case.duration_ms, case.actual_outcome
+                );
+            }
+            match outcome.report.release_decision.decision {
+                ReleaseDecisionKind::Approved => Ok(ExitCode::SUCCESS),
+                _ => Ok(ExitCode::from(1)),
+            }
+        }
+        Commands::Eval { report, answer_key } => {
+            let metrics = eval::evaluate_against_key(&report, &answer_key)?;
+            let text = serde_json::to_string_pretty(&metrics)
+                .map_err(|e| format!("JSON üretilemedi: {e}"))?;
+            println!("{text}");
+            Ok(ExitCode::SUCCESS)
         }
         Commands::Doctor => {
             println!("=== EminQA Doctor ===");

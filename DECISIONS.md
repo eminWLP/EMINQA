@@ -25,5 +25,9 @@
 - **Gerekçe:** Ücretli API yoktur, ek ~200 MB Chromium indirmesi yapılmaz, Node `v24.19.0` ve Chrome zaten mevcuttur.
 
 ## ADR-007: Windows Süreç Yönetimi vs Güvenlik Sandbox'ı Ayrımı
-- **Karar:** `taskkill /T /F /PID` ve zaman aşımı yalnızca **süreç yaşam döngüsü yönetimidir**; güvenlik sandbox'ı değildir. `--untrusted` bayrağı verildiğinde OS sandbox (AppContainer/VM) olmadığı için çalıştırma `BLOCKED` olarak reddedilir.
-- **Gerekçe:** Job Object tek başına dosya/ağ izolasyonu sağlamaz; sahte güvenlik iddiası yasaktır.
+- **Karar:** `taskkill /T /F /PID` ve zaman aşımı yalnızca **süreç yaşam döngüsü yönetimidir**; güvenlik sandbox'ı değildir. `eminqa run` varsayılan olarak **fail-closed (`BLOCKED`)** çalışır; yalnızca güvenilir yerel projelerde `--allow-trusted-local` ile yürütülür.
+- **Gerekçe:** Job Object tek başına dosya/ağ izolasyonu sağlamaz; varsayılan güven yasaktır.
+
+## ADR-008: Faz 3 Windows Masaüstü Adaptörü İçin Yerleşik `System.Windows.Automation`
+- **Karar:** FlaUI (.NET SDK gerektirdi, bu makinede `dotnet` yüklenemiyor) ve `pywinauto` (Python kurulu değil) yerine Windows 11'de yerleşik Microsoft `System.Windows.Automation` (UIA) PowerShell adaptörü (`adapters/desktop/eminqa-uia.ps1`) + Rust orkestratörü (`src/desktop.rs`) seçildi.
+- **Gerekçe:** 0 ek bağımlılık, 0 indirme, 0 TL maliyet, kullanıcının aktif fare imlecini ele geçirmeden `InvokePattern` / `ValuePattern` ile gerçek native pencere testi.

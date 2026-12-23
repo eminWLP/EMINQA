@@ -42,7 +42,32 @@ async function launchBrowser() {
   return chromium.launch({
     executablePath: CHROME_PATH,
     headless: true,
-    args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
+    args: [
+      '--no-sandbox',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--disable-extensions',
+      '--disable-background-networking',
+      '--incognito',
+    ],
+  });
+}
+
+async function isolateContext(context, baseOrigin, allowExternal) {
+  await context.route('**/*', (route) => {
+    const reqUrl = route.request().url();
+    if (reqUrl.startsWith('data:') || reqUrl.startsWith('blob:') || reqUrl.startsWith('about:')) {
+      return route.continue();
+    }
+    try {
+      const origin = new URL(reqUrl).origin;
+      if (origin === baseOrigin || allowExternal) {
+        return route.continue();
+      }
+      return route.abort('blockedbyclient');
+    } catch {
+      return route.abort('blockedbyclient');
+    }
   });
 }
 
@@ -57,7 +82,12 @@ async function runExplore(opts) {
   ensureDir(path.join(outDir, 'screenshots'));
 
   const browser = await launchBrowser();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const allowExternal = Boolean(opts['allow-external-network']);
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    acceptDownloads: false,
+  });
+  await isolateContext(context, baseOrigin, allowExternal);
   const page = await context.newPage();
 
   const queue = [normalizedStart];
@@ -95,6 +125,20 @@ async function runExplore(opts) {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto(url, { waitUntil: 'networkidle', timeout: 10000 });
       await page.waitForTimeout(150);
+
+      if (!allowExternal && new URL(page.url()).origin !== baseOrigin) {
+        findings.push({
+          kind: 'security_external_redirect',
+          severity: 'high',
+          url,
+          detail: `Sayfa izin verilen kaynak dışına yönlendirildi: ${page.url()}`,
+          screenshot: null,
+        });
+        page.off('console', onConsole);
+        page.off('pageerror', onPageError);
+        page.off('response', onResponse);
+        continue;
+      }
 
       const pathname = new URL(url).pathname;
       const slug = pathname === '/' ? 'root' : pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
@@ -312,10 +356,16 @@ async function runScenario(opts) {
 
   const scenario = JSON.parse(fs.readFileSync(scenarioFile, 'utf8'));
   const baseUrl = baseUrlOverride || scenario.base_url;
+  const baseOrigin = new URL(baseUrl).origin;
   ensureDir(path.join(outDir, 'screenshots'));
 
   const browser = await launchBrowser();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const allowExternal = Boolean(opts['allow-external-network']);
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    acceptDownloads: false,
+  });
+  await isolateContext(context, baseOrigin, allowExternal);
   const page = await context.newPage();
 
   const startedAt = new Date().toISOString();

@@ -47,8 +47,9 @@ pub fn run_suite(
     let mut results = Vec::with_capacity(suite.cases.len());
     let mut captured_output_bytes = 0usize;
 
+    let blocked_by_policy = untrusted;
     for case in &suite.cases {
-        if untrusted {
+        if blocked_by_policy {
             results.push(CaseResult {
                 id: case.id.clone(),
                 title: case.title.clone(),
@@ -56,15 +57,15 @@ pub fn run_suite(
                 oracle_claim: OracleClaim::OutcomeUnverified,
                 expected_outcome: case.expected_outcome.clone(),
                 actual_outcome:
-                    "Güvenilmeyen proje için işletim sistemi düzeyinde sandbox mevcut değil; çalıştırma engellendi"
+                    "Varsayılan güvenlik politikası: OS sandbox olmadan çalıştırma engellendi (--allow-trusted-local verilmedi)"
                         .to_string(),
                 exit_code: None,
                 timed_out: false,
                 output_truncated: false,
                 duration_ms: 0,
-                action_steps: vec!["güvenlik politikası: --untrusted reddi".to_string()],
+                action_steps: vec!["güvenlik politikası: varsayılan red (fail-closed)".to_string()],
                 failures: vec![
-                    "Job Object tek başına güvenlik sandbox'ı değildir; AppContainer/VM izolasyonu olmadan güvenilmeyen kod çalıştırılmaz."
+                    "Job Object/taskkill tek başına güvenlik sandbox'ı değildir; güvenilir yerel proje için --allow-trusted-local açıkça verilmelidir."
                         .to_string(),
                 ],
                 unverified_notes: vec!["Test güvenlik politikası nedeniyle çalıştırılmadı".to_string()],

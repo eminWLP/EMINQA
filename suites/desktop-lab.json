@@ -1,0 +1,42 @@
+{
+  "name": "desktop-lab-control-and-bugs",
+  "cases": [
+    {
+      "id": "DL-01",
+      "title": "Kontrol masaüstü uygulaması: toplama (2+3=5) ve dosya kalıcılığı",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "fixtures/desktop-lab/good-app.ps1", "-DataFile", "{{DATA_FILE}}"],
+      "data_file": "dl01.txt",
+      "steps": [
+        { "action": "invoke", "target": "Topla" },
+        { "action": "assert_name_contains", "target": "ResultLabel", "contains": "Sonuc: 5" },
+        { "action": "invoke", "target": "Kaydet" },
+        { "action": "assert_file_exists", "contains": "Sonuc: 5" },
+        { "action": "check_not_hung" }
+      ]
+    },
+    {
+      "id": "DL-02",
+      "title": "Hatalı masaüstü uygulaması: yanlış hesaplama (2+3=5 beklenir, 6 gelir)",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "fixtures/desktop-lab/buggy-app.ps1", "-DataFile", "{{DATA_FILE}}"],
+      "data_file": "dl02.txt",
+      "steps": [
+        { "action": "invoke", "target": "Topla" },
+        { "action": "assert_name_contains", "target": "ResultLabel", "contains": "Sonuc: 5" },
+        { "action": "check_not_hung" }
+      ]
+    },
+    {
+      "id": "DL-03",
+      "title": "Hatalı masaüstü uygulaması: sahte kayıt (başarı mesajı var, dosya yok)",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "fixtures/desktop-lab/buggy-app.ps1", "-DataFile", "{{DATA_FILE}}"],
+      "data_file": "dl03.txt",
+      "steps": [
+        { "action": "invoke", "target": "Kaydet" },
+        { "action": "assert_file_exists", "contains": "Sonuc:" }
+      ]
+    }
+  ]
+}
