@@ -9,6 +9,9 @@ Son güncelleme: 2026-12-24
 - `src/gui.rs` test paketi JSON'u ile hedef ve kanıt klasörü için yerel Windows seçicileri sunuyor. Dosya ve klasör diyalogları gerçek GUI'de açıldı; iptal sonrası alanlar aynı kaldı.
 - Sonraki iş: paket CI düzeltmesini doğrula, sonra bağımsız kör benchmark veya hedef odaklı masaüstü keşif eylemleri için kaynak koduna devam et. AppContainer pozitif ve sınır testleri olmadan güvenilmeyen süreç yürütme kapalı kalmalı.
 
+## Kör benchmark puanlama doğruluğu
+- `eval_score` artık rapordaki yinelenen vaka kimliklerini hata olarak reddediyor. Önceki davranış son yineleneni sessizce kullanıp vaka sonucunu değiştirebiliyordu. Bu, değerlendirme doğruluğuna yönelik hedefli bir düzeltmedir; kör benchmarkın kendisi hâlâ oluşturulmadı.
+
 ## Devam — Salt okunur masaüstü keşfi (2026-12-24)
 - `eminqa desktop-discover --pid <PID>` eklendi. Kullanıcı açıkça seçtiği mevcut pencere sürecini verir; uygulama başlatılmaz, tıklanmaz, yazı yazılmaz ve edit kontrol değerleri okunmaz. UIA ağacı 600 öğe ile sınırlandırılır ve sorgu 15 saniyede sonlandırılır.
 - Gerçek Windows WinForms fixture'ında keşif `Inconclusive` (beklenen; bu kalite testi değil) olarak tamamlandı, 8 kontrol kaydetti, iki buton adını `Topla`/`Kaydet` olarak çıkardı; `values_read=false`, `actions_executed=false`. Kanıt manifest doğrulaması geçerli. Olmayan PID `BLOCKED` oldu.

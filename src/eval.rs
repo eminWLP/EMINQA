@@ -61,7 +61,12 @@ pub fn evaluate_against_key(report_path: &Path, key_path: &Path) -> Result<EvalM
 
     let mut actual_map: BTreeMap<&str, TestStatus> = BTreeMap::new();
     for c in &report.cases {
-        actual_map.insert(c.id.as_str(), c.status);
+        if actual_map.insert(c.id.as_str(), c.status).is_some() {
+            return Err(format!(
+                "report.json yinelenen vaka kimliği içeriyor: {}",
+                c.id
+            ));
+        }
     }
 
     let (mut tp, mut fp, mut tn, mut fn_count) = (0usize, 0usize, 0usize, 0usize);
@@ -437,6 +442,21 @@ mod tests {
         assert!((m.precision - 2.0 / 3.0).abs() < 1e-6);
         assert!((m.recall - 0.4).abs() < 1e-6);
         assert!((m.f1 - 0.5).abs() < 1e-6);
+
+        let mut duplicate_report = report.clone();
+        duplicate_report
+            .cases
+            .push(duplicate_report.cases[0].clone());
+        fs::write(
+            &report_path,
+            serde_json::to_string(&duplicate_report).expect("duplicate report serializes"),
+        )
+        .expect("duplicate report writes");
+        assert!(
+            evaluate_against_key(&report_path, &key_path)
+                .unwrap_err()
+                .contains("yinelenen vaka kimliği")
+        );
 
         let _ = fs::remove_dir_all(&dir);
     }

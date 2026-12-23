@@ -144,3 +144,6 @@ Makine: Windows 11 x64 | i5-12400F (6C/12T) | 31.8 GB RAM | RTX 4060 8 GB
 - Added `eminqa gui` using built-in Win32 controls; no browser runtime, GPU, daemon or new crate is required. Windows target check, Clippy and 23 unit tests passed.
 - Opened the GUI on the actual Windows desktop. The read-only project discovery button showed the local fixture category. With the trust checkbox left off, clicking the test button produced three `BLOCKED` cases and an evidence bundle. The GUI process was closed after this smoke test.
 - Added JSON suite and directory browse buttons. Opened both file and folder dialogs on the actual Windows GUI and canceled them; suite and target paths remained unchanged. Visual/accessibility polish and CI-installed GUI smoke remain open. The trust checkbox intentionally enables unsandboxed local testing only after the user checks it.
+
+## Evaluation input integrity (2026-12-24)
+- The scorer now rejects duplicate case IDs in `report.json`; previously the last duplicate silently replaced earlier results in the score map. The eval test now checks that duplicate input is rejected. Local format, Clippy, and 23 unit tests passed.
