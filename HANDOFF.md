@@ -81,3 +81,8 @@ Son güncelleme: 2026-12-23
 ## V3 evaluation metrics verified (2026-12-23)
 - Local `cargo fmt --check`, 19/19 unit tests, Clippy, Doctor and diff check passed.
 - Real existing desktop lab report re-evaluated with the expanded metrics: 3/3 observed/resolved/correct, 2 critical bugs and 0 critical misses. Explicitly an internal smoke fixture, not a blind benchmark.
+
+## Codex host integration blocker (2026-12-24)
+- Installed Codex CLI accepted the EminQA MCP server in a temporary isolated profile. The user profile was untouched and the temporary MCP entry was removed afterward.
+- Real tool invocation was attempted with local Ollama `qwen3:8b`. Codex did not return even a simple response during the bounded run; run cancelled. The same model answered through Ollama CLI. Do not report real host interoperability as passed.
+- Temporary-profile recursive cleanup was rejected by automatic review; the session/config entry is removed, while a temporary directory may remain under `%TEMP%`.
