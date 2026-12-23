@@ -33,3 +33,4 @@ Son güncelleme: 2026-12-23
 - Installed `cargo-mutants v27.1.0` locally (no project dependency change). Targeted `src/eval.rs` run after strengthening its mixed confusion-matrix test: 40 mutants, 34 caught, 5 missed, 1 unviable. Earlier run had 19 missed; the test now checks non-perfect precision/recall/F1, all confusion counts, evaluated count, and missing IDs.
 - Five survivors remain in metric denominator/zero-guard arithmetic and need individual review. This is partial mutation evidence, not a complete mutation pass. Broad 412-mutant run was stopped after initial results to keep the run bounded.
 - Next: inspect the five surviving mutants, add tests for zero-denominator boundaries if needed, then proceed to a wider blind benchmark. `cargo-mutants` remains an optional developer tool and is not added as a build dependency.
+- GitHub Actions `51431018474` for commit `d03b189` completed successfully (format, Clippy, unit tests, release build).

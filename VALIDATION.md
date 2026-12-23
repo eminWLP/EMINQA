@@ -57,3 +57,4 @@ Makine: Windows 11 x64 | i5-12400F (6C/12T) | 31.8 GB RAM | RTX 4060 8 GB
 - `cargo install cargo-mutants --locked` → `cargo-mutants v27.1.0` installed locally; dependency manifest unchanged.
 - İlk `src/eval.rs` hedefli koşusu: 40 mutant, 20 caught, 19 missed, 1 unviable. Test; karışık TP/FP/TN/FN senaryosu, tüm confusion count değerleri, toplam değerlendirilen kayıt, eksik ID'ler ve 2/3 precision/recall/F1 assert'leriyle genişletildi.
 - Tekrar koşusu: 40 mutant, 34 caught, 5 missed, 1 unviable. Beş sağ kalan mutant metric denominator/zero-guard arithmetic çevresinde; ayrı incelenmeleri gerekiyor. Tam crate koşusu 412 mutant ürettiği için ilk birkaç sonuçtan sonra durduruldu. Bağımsız kör benchmark bu fazda tamamlanmadı.
+- GitHub Actions run `51431018474` for `d03b189`: **completed / success** (format, Clippy, tests, release build).
