@@ -43,7 +43,7 @@ flowchart TD
 | Regresyon | `src/regression.rs` | FAIL promote çekirdeği var; tam geliştirici döngüsü yok |
 | EminHub sözleşme istemcisi | `docs/EMINHUB_CONTRACT.md` | Sözleşme taslağı, canlı entegrasyon doğrulanmadı |
 | Türkçe kullanıcı arayüzü | `src/gui.rs` | Düşük kaynaklı yerel Win32 GUI: proje inceleme, açık güven checkbox'lı test başlatma ve test paketi/hedef/kanıt klasörü seçicileri; görsel/erişilebilirlik cilası açık |
-| Windows paketleme | `packaging/windows/` | NSIS paketi CI'da derlenip yükleniyor; kurulu doktor geçiyor; uninstaller kalan yolları teşhis ediyor |
+| Windows paketleme | `packaging/windows/` | NSIS paketi CI'da derlenip yükleniyor, kurulu doktor geçiyor; kaldırma sonrası temizliği 10 saniyeye kadar bekleyip kontrol ediyor |
 
 ### Planlanan evrensel test bileşenlerinin mevcut karşılığı
 

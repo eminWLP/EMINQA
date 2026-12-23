@@ -61,7 +61,12 @@ jobs:
           if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'adapters\desktop\eminqa-uia.ps1'))) { throw 'Installed UIA test adapter is missing' }
           & (Join-Path $installRoot 'eminqa.exe') doctor
           if ($LASTEXITCODE -ne 0) { throw "Installed EminQA doctor failed with exit code $LASTEXITCODE" }
-          & (Join-Path $installRoot 'Uninstall.exe') /S
+          $uninstallProcess = Start-Process -FilePath (Join-Path $installRoot 'Uninstall.exe') -ArgumentList @('/S') -Wait -PassThru
+          if ($uninstallProcess.ExitCode -ne 0) { throw "Uninstaller exited with code $($uninstallProcess.ExitCode)" }
+          # NSIS may run its self-copy from the temp directory after the launcher exits.
+          for ($attempt = 0; $attempt -lt 20 -and (Test-Path -LiteralPath $installRoot); $attempt++) {
+            Start-Sleep -Milliseconds 500
+          }
           if (Test-Path -LiteralPath $installRoot) {
             $leftovers = Get-ChildItem -LiteralPath $installRoot -Force -Recurse | ForEach-Object FullName
             throw "Uninstall left the install directory. Remaining entries: $($leftovers -join ', ')"

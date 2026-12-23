@@ -96,7 +96,7 @@
       "title": "Turkish GUI, install/update/uninstall, release integrity and licensing",
       "status": "in_progress",
       "acceptance": "Clean install and release package checks on Windows without paid signing dependency.",
-      "notes": "User-scope NSIS script includes the GUI and UIA adapters. On a fresh CI runner, install and installed-binary doctor now pass. Uninstall returns but leaves the install directory. Latest smoke reports remaining paths to identify cleanup failure. Native GUI and file/folder dialogs opened locally; cancellation left entered paths unchanged."
+      "notes": "User-scope NSIS script includes the GUI and UIA adapters. On a fresh CI runner, install and installed-binary doctor pass. CI checks uninstaller exit code, waits up to 10 seconds for cleanup, and reports remaining paths. Native GUI and file/folder dialogs opened locally; cancellation left entered paths unchanged."
     }
   ]
 }
