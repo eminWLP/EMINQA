@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-23T19:45:30Z",
+  "updated_at": "2026-12-23T20:10:00Z",
   "tasks": [
     {
       "id": "T-001",
@@ -73,6 +73,24 @@
       "owner": "unassigned",
       "notes": "Next concrete phase.",
       "updated_at": "2026-12-23T19:45:30Z"
+    },
+    {
+      "id": "T-006b",
+      "phase": "Phase 2",
+      "title": "Autonomous state graph, replay, and metamorphic persistence probe",
+      "status": "done",
+      "owner": "codex",
+      "notes": "Real local Web Bug Lab: 10 pages/states, 8 graph edges, 9 findings, fake-save caught, control page persisted; evidence recorded in VALIDATION.md.",
+      "updated_at": "2026-12-23T20:10:00Z"
+    },
+    {
+      "id": "T-012b",
+      "phase": "Phase 8",
+      "title": "Bound MCP evidence reads and reproduction report inputs",
+      "status": "done",
+      "owner": "codex",
+      "notes": "Evidence and report reads constrained to expected files and 4 MiB; added negative tests; 13 Rust tests pass.",
+      "updated_at": "2026-12-23T20:10:00Z"
     }
   ]
 }

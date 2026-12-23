@@ -3,6 +3,8 @@
 Son güncelleme: 2026-12-23
 
 ## Tamamlanan İşler
+- **Codex devralma (`9e62e03`):** Yerel Antigravity commit'i ve değişiklikleri korundu; MCP `evidence_read` / `bug_reproduce` dosya erişimi sınırlandırıldı, negatif testler eklendi (13 test PASS).
+- **Gerçek yerel web lab doğrulaması:** Otonom keşif 10 sayfa/durum, 9 bulgu; `fake_save_not_persisted` yakalandı ve kontrol formu kalıcılık kontrolünü geçti. Senaryo koşusu WL-01 PASS, WL-02/03/04 FAIL (beklenen laboratuvar kusurları). Ayrıntı ve sınırlamalar `VALIDATION.md` içinde.
 - **GitHub & CI:** `https://github.com/eminWLP/EMINQA` (`main`) yayında. `51424490052` ve `51424601986` CI koşuları **`success`**.
 - **Faz 0–1.1:** Bağımsız Rust çekirdeği, fail-closed `run`/`desktop-run`, reparse-point koruması, `unique_id`, `taskkill /T /F`, `run.in_progress`, `rustfmt`.
 - **Faz 2 / V1.5 (Otonom Web Keşfi):** `playwright-core` + sistem Chrome, origin/serviceWorker/indirme izolasyonu, **state-graph**, **coverage metrikleri**, **deterministic replay trace**, **metamorfik yenileme-kalıcılık sondası** (`fake_save_not_persisted` artık otonom yakalanıyor! `9` gerçek bulgu, kontrol sayfasında `0` yanlış alarm, `control_coverage_ratio: 1.0`).
@@ -18,3 +20,5 @@ Son güncelleme: 2026-12-23
 ## Bilinen Sınırlamalar
 - OS düzeyinde gerçek sandbox (AppContainer/VM) hâlâ yoktur.
 - EminHub canlı entegrasyonu doğrulanmadı (EminHub deposuna dokunulmadı).
+- MCP rapor okuma girdileri 4 MiB ile sınırlıdır; `bug_reproduce` komutu yalnızca bilgi olarak döndürülür, yürütülmez.
+- `cargo-mutants` bulunmadığından mutasyon testi henüz çalıştırılmadı.

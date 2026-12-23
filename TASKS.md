@@ -6,8 +6,11 @@
 - [x] **T-008a (Faz 4 — Çekirdek):** Bağımsız cevap anahtarı puanlama motoru (`eminqa eval`: `TP/FP/TN/FN/Precision/Recall/F1`).
 - [x] **T-009 (Faz 5 — Çekirdek):** Doğrulanmış `FAIL` → kalıcı regresyon dönüştürücü (`eminqa promote`, `src/regression.rs`).
 - [x] **T-012 (Faz 8 — Çekirdek):** Sıfır bağımlılıklı, keyfi komut çalıştırmayan stdio JSON-RPC 2.0 MCP sunucusu (`eminqa mcp`, `src/mcp.rs`).
-- [x] **T-000-GH (Yayın hazırlığı):** Gizli anahtar ve kişisel yol temizliği, `README.md`, ücretsiz GitHub Actions CI (`.github/workflows/ci.yml`). *İlk push kullanıcı onayı bekliyor.*
+- [x] **T-000-GH (Yayın hazırlığı):** Gizli anahtar ve kişisel yol temizliği, `README.md`, ücretsiz GitHub Actions CI (`.github/workflows/ci.yml`).
+- [x] **T-006b (Faz 2):** Otonom state graph, replay trace ve metamorfik kalıcılık sondası gerçek Web Bug Lab üzerinde doğrulandı; kontrol sayfasında yanlış alarm yok, 9 laboratuvar kusuru bulundu.
+- [x] **T-012b (Faz 8):** MCP kanıt okuma / tekrar üretme girdileri sınırlandı ve olumsuz güvenlik testleri eklendi.
 - [ ] **T-008b (Faz 4):** Genişletilmiş kör değerlendirme seti ve `cargo-mutants` mutasyon testi.
+- [ ] **T-008b-not:** Bu ortamda `cargo-mutants` kurulu değil; kör bağımsız benchmark da henüz yok.
 - [ ] **T-010 (Faz 6):** İsteğe bağlı sağlayıcı-bağımsız model/reasoning adaptörü.
 - [ ] **T-011 (Faz 7):** Katmanlı oyun test adaptörleri (Unity birincil, Godot/Unreal sözleşmesi).
 - [ ] **T-013 (Faz 9):** EminHub canlı entegrasyonu (onay sonrası).

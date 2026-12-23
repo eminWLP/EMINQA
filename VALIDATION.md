@@ -6,17 +6,25 @@ Makine: Windows 11 x64 | i5-12400F (6C/12T) | 31.8 GB RAM | RTX 4060 8 GB
 ## 1. GitHub Actions CI (windows-latest)
 - Run `51424490052` (`2b7bcc6`): **`completed / success`** (`1m42s`)
 - Run `51424601986` (`e64bcc5`): **`completed / success`** (`1m33s`)
+- Codex devralma değişikliği için yeni CI, push sonrasında ayrıca kontrol edilecek.
 
 ## 2. Yerel Birim, Statik ve Güvenlik Kontrolleri
 - `cargo fmt --check` → exit `0`
 - `cargo clippy --all-targets -- -D warnings` → exit `0`
 - `cargo test` → **`11 / 11 PASS`** (`0.06s`)
-- `cargo build --release` → exit `0` (`5.98s`)
+- `cargo test` (MCP sınır negatif testleri dahil) → **`13 / 13 PASS`** (`0.06s`)
+- `cargo build --release` → exit `0` (`4.97s`)
+- `cargo run -- doctor` → Windows x86_64, Node, Chrome ve `playwright-core` mevcut; `cargo-mutants` yok.
 - `eminqa run` (varsayılan fail-closed) → `Blocked` (`NeedsHumanReview`, exit `1`)
 - `eminqa desktop-run` (varsayılan fail-closed) → `Blocked` (`NeedsHumanReview`, exit `1`)
 - `eminqa mcp` (stdio JSON-RPC 2.0, `1 MiB` satır sınırı) → 9 güvenli araç (`project_inspect`, `test_plan`, `evidence_verify`, `evidence_read`, `release_gate`, `eval_score`, `memory_list`, `regression_generate`, `bug_reproduce`); `shell_exec` `-32000` ile reddedildi.
+- MCP `evidence_read`: kanıt klasörü altındaki üç izinli dosya, symlink/junction reddi ve 4 MiB okuma limiti. `bug_reproduce`: yalnızca `report.json`, reparse-point reddi ve 4 MiB limit; komut çalıştırılmaz.
 
 ## 3. Faz 2 / V1.5 — Otonom State-Graph + Metamorphic Web Keşfi (`eminqa web-explore`)
+- Codex tekrar koşusu: yerel Web Bug Lab (`http://127.0.0.1:<ephemeral-port>`), Node server + sistem Chrome, **12.80 sn**; `evidence/codex-takeover-explore/web-report.json` (gitignored).
+- Sonuç: `visited_pages=10`, `unique_states=10`, `states_discovered=10`, `edges_explored=8`, `controls_total=8`, `controls_exercised=8`, `control_coverage_ratio=1.0`, `findings_count=9`; kontrol sayfasında replay probe `persisted=true`, sahte kayıt sayfasında `fake_save_not_persisted` bulundu.
+- Metamorfik örnekleme yalnızca metin girdisi bulunan ve başarı/kayıt sinyali veren sayfalara uygulanır; iş kurallarını veya genel semantik doğruluğu kanıtlamaz. Laboratuvar kendi fixture'larını içerir; bağımsız kör benchmark değildir.
+- `cargo run -- web-run --scenario suites/web-lab.json`: WL-01 **PASS**, WL-02/03/04 **FAIL** (sahte kayıt, yanlış matematik, çift sipariş); exit `1` beklenen laboratuvar sonucu. Kanıt run ID `web-scenario-1798056390479-22276-0`.
 - Çalıştırma: `web-explore-1798055972627-4044-0` (**13.25 sn**, `0` LLM çağrısı, **`0 TL`** ek maliyet)
 - Kapsam: `states_discovered: 10`, `edges_explored: 8`, `controls_total: 8`, `controls_exercised: 8`, `control_coverage_ratio: 1.0`, `replay_trace: 22` adım.
 - Kanıt doğrulama: **`valid: true` (`14/14` SHA-256 doğrulandı)**.
