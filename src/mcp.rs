@@ -295,7 +295,18 @@ fn call_tool(params: &Value) -> Result<Value, String> {
                     "yalnızca report.json, report.md veya manifest.json okunabilir: {file}"
                 ));
             }
-            let target = security::safe_join(Path::new(&run_dir), file)?;
+            let run_path = Path::new(&run_dir);
+            if !run_path.is_dir() {
+                return Err("run_dir kanıt klasörü olmalıdır".to_string());
+            }
+            let target = security::safe_join(run_path, file)?;
+            if !target.is_file() {
+                return Err(format!("kanıt dosyası bulunamadı: {file}"));
+            }
+            let metadata = fs::metadata(&target).map_err(|e| e.to_string())?;
+            if metadata.len() > 4 * 1024 * 1024 {
+                return Err("kanıt dosyası 4 MiB sınırını aşıyor".to_string());
+            }
             let content = fs::read_to_string(&target)
                 .map_err(|e| format!("kanıt dosyası okunamadı ({file}): {e}"))?;
             json!({ "file": file, "content": content })
@@ -303,8 +314,23 @@ fn call_tool(params: &Value) -> Result<Value, String> {
         "bug_reproduce" => {
             let rep = req_str(&args, "report")?;
             let case_id = req_str(&args, "case_id")?;
-            let text =
-                fs::read_to_string(&rep).map_err(|e| format!("report.json okunamadı: {e}"))?;
+            let report_path = Path::new(&rep);
+            let parent = report_path
+                .parent()
+                .ok_or_else(|| "report.json kanıt klasörü içinde olmalıdır".to_string())?;
+            if report_path.file_name().and_then(|name| name.to_str()) != Some("report.json") {
+                return Err("yalnızca kanıt klasöründeki report.json okunabilir".to_string());
+            }
+            if !parent.is_dir() {
+                return Err("report.json kanıt klasörü bulunamadı".to_string());
+            }
+            let safe_report = security::safe_join(parent, "report.json")?;
+            let metadata = fs::metadata(&safe_report).map_err(|e| e.to_string())?;
+            if metadata.len() > 4 * 1024 * 1024 {
+                return Err("report.json 4 MiB sınırını aşıyor".to_string());
+            }
+            let text = fs::read_to_string(&safe_report)
+                .map_err(|e| format!("report.json okunamadı: {e}"))?;
             let report: model::RunReport =
                 serde_json::from_str(&text).map_err(|e| e.to_string())?;
             let case = report
@@ -366,5 +392,34 @@ mod tests {
         }))
         .expect("deny resp");
         assert!(deny.get("error").is_some());
+    }
+
+    #[test]
+    fn evidence_read_rejects_missing_directory_and_large_files() {
+        let missing = call_tool(&json!({
+            "name": "evidence_read",
+            "arguments": {"run_dir": "this-run-directory-does-not-exist"}
+        }));
+        assert!(missing.is_err());
+
+        let dir = std::env::temp_dir().join(format!("eminqa-mcp-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).expect("create temp dir");
+        let report = dir.join("report.json");
+        fs::write(&report, vec![b'x'; 4 * 1024 * 1024 + 1]).expect("write large report");
+        let result = call_tool(&json!({
+            "name": "evidence_read",
+            "arguments": {"run_dir": dir.to_string_lossy(), "file": "report.json"}
+        }));
+        assert!(result.is_err());
+        fs::remove_dir_all(dir).expect("remove temp dir");
+    }
+
+    #[test]
+    fn bug_reproduce_rejects_arbitrary_files() {
+        let result = call_tool(&json!({
+            "name": "bug_reproduce",
+            "arguments": {"report": "Cargo.toml", "case_id": "anything"}
+        }));
+        assert!(result.is_err());
     }
 }
