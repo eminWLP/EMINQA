@@ -95,3 +95,9 @@ Makine: Windows 11 x64 | i5-12400F (6C/12T) | 31.8 GB RAM | RTX 4060 8 GB
 - Implemented official opt-in task handles for read-only `project_inspect`, durable task/result/error state, `tasks/get`, cooperative `tasks/cancel`, 10-minute TTL, 100-task cap, 8 MiB store cap, and restart-to-failed recovery. State is stored outside target projects under the user state directory.
 - Tests exercise request capability gating, task handle shapes, actual create/cancel/get over JSON-RPC handler, and worker restart recovery. `cargo test` now runs 18 tests; full results and limitations are above.
 - Tasks are not real Codex/ChatGPT host-verified. Test execution tasks, input updates, and mid-scan cancellation remain out of scope.
+
+## MCP task TTL expiry recheck (2026-12-23)
+- Expired task records are now pruned when loading the store, starting a task, retrieving a task, or requesting cancellation. Active `working` / `input_required` records are preserved so restart recovery can classify them.
+- Added unit coverage for expired terminal record removal, preservation of an unexpired terminal record, preservation of active work, and idempotent pruning.
+- `cargo fmt`: exit 0; `cargo test`: 19/19 passed; `cargo clippy --all-targets -- -D warnings`: exit 0; `cargo run -- doctor`: exit 0; `git diff --check`: exit 0.
+- GitHub Actions run `51438233074` for preceding commit `5cf1ebe` completed successfully. The TTL change is local until its commit is pushed and a new CI run completes.

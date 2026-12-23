@@ -82,11 +82,28 @@ fn load_store() -> Result<TaskStore, String> {
     let text = fs::read_to_string(&path).map_err(|e| format!("MCP task store okunamadı: {e}"))?;
     let mut store: TaskStore =
         serde_json::from_str(&text).map_err(|e| format!("MCP task store JSON geçersiz: {e}"))?;
-    let changed = mark_interrupted_tasks(&mut store);
+    let changed = mark_interrupted_tasks(&mut store) | prune_expired_tasks(&mut store, epoch_ms());
     if changed {
         persist(&store)?;
     }
     Ok(store)
+}
+
+fn epoch_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn prune_expired_tasks(store: &mut TaskStore, now_ms: u64) -> bool {
+    let old_len = store.tasks.len();
+    store.tasks.retain(|task| {
+        task.status == "working"
+            || task.status == "input_required"
+            || now_ms.saturating_sub(task.created_unix_ms) < task.ttl_ms
+    });
+    store.tasks.len() != old_len
 }
 
 fn mark_interrupted_tasks(store: &mut TaskStore) -> bool {
@@ -147,10 +164,7 @@ fn persist(store: &TaskStore) -> Result<(), String> {
 pub fn start_project_inspect(project_path: String) -> Result<Value, String> {
     let store = task_store()?;
     let now = now_rfc3339_utc();
-    let now_ms = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_err(|e| e.to_string())?
-        .as_millis() as u64;
+    let now_ms = epoch_ms();
     let task = StoredTask {
         task_id: unique_id("task"),
         status: "working".to_string(),
@@ -169,11 +183,7 @@ pub fn start_project_inspect(project_path: String) -> Result<Value, String> {
         let mut guard = store
             .lock()
             .map_err(|_| "MCP task store lock poisoned".to_string())?;
-        guard.tasks.retain(|item| {
-            item.status == "working"
-                || item.status == "input_required"
-                || now_ms.saturating_sub(item.created_unix_ms) < item.ttl_ms
-        });
+        prune_expired_tasks(&mut guard, now_ms);
         if guard.tasks.len() >= MAX_TASKS {
             return Err(format!(
                 "MCP task capacity reached ({MAX_TASKS}); retry after tasks finish"
@@ -234,9 +244,13 @@ fn finish_task(task_id: &str, result: Result<Value, String>) {
 
 pub fn get_task(task_id: &str) -> Result<Value, String> {
     let store = task_store()?;
-    let guard = store
+    let mut guard = store
         .lock()
         .map_err(|_| "MCP task store lock poisoned".to_string())?;
+    if prune_expired_tasks(&mut guard, epoch_ms()) {
+        guard.updated_at = now_rfc3339_utc();
+        persist(&guard)?;
+    }
     let task = guard
         .tasks
         .iter()
@@ -250,6 +264,10 @@ pub fn cancel_task(task_id: &str) -> Result<(), String> {
     let mut guard = store
         .lock()
         .map_err(|_| "MCP task store lock poisoned".to_string())?;
+    if prune_expired_tasks(&mut guard, epoch_ms()) {
+        guard.updated_at = now_rfc3339_utc();
+        persist(&guard)?;
+    }
     let task = guard
         .tasks
         .iter_mut()
@@ -354,6 +372,34 @@ mod tests {
         assert_eq!(store.tasks[0].error.as_ref().unwrap()["code"], -32010);
         assert_eq!(store.tasks[1].status, "completed");
         assert!(store.tasks[1].error.is_some());
+    }
+
+    #[test]
+    fn expiration_prunes_old_terminal_tasks_but_keeps_live_and_working_tasks() {
+        let mut expired = task("completed");
+        expired.task_id = "expired".to_string();
+        let mut live = task("completed");
+        live.task_id = "live".to_string();
+        live.created_unix_ms = 699_500;
+        let mut working = task("working");
+        working.task_id = "working".to_string();
+        working.created_unix_ms = 0;
+        let mut store = TaskStore {
+            schema_version: "1.0.0".to_string(),
+            updated_at: "2026-12-23T00:00:00Z".to_string(),
+            tasks: vec![expired, live, working],
+        };
+
+        assert!(prune_expired_tasks(&mut store, 700_000));
+        assert_eq!(
+            store
+                .tasks
+                .iter()
+                .map(|t| t.task_id.as_str())
+                .collect::<Vec<_>>(),
+            ["live", "working"]
+        );
+        assert!(!prune_expired_tasks(&mut store, 700_000));
     }
 
     #[test]

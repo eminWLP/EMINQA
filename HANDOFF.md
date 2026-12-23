@@ -56,3 +56,9 @@ Son güncelleme: 2026-12-23
 - Task store is outside the target project, capped at 8 MiB / 100 records / 10 minute TTL. `tasks/update` and real host interoperability remain open. Cancellation can race with completion and does not stop the scan mid-flight.
 - Local tests passed: 18/18; Clippy, format and Doctor passed. See `VALIDATION.md`.
 - MCP Tasks step: opt-in read-only `project_inspect` task lifecycle was added and covered by request-level tests. Task state is bounded and restart-fails workers. No real host integration or test-execution task yet.
+
+## MCP task TTL correction (2026-12-23)
+- TTL expiry is now pruned on store load, task retrieval, cancellation, and task creation. Expired terminal records are removed; active work remains available for restart recovery.
+- Added a boundary test proving expired terminal records are removed while unexpired and working records are retained.
+- `cargo fmt`, `cargo test` (19/19), `cargo clippy --all-targets -- -D warnings`, `cargo run -- doctor`, and `git diff --check` passed. GitHub CI for preceding commit `5cf1ebe` completed successfully (run `51438233074`); this TTL correction still needs commit/push and CI verification.
+- Next MCP slice: add persistence/restart and expiry endpoint-level tests with isolated state directories; then assess task concurrency/cancellation limits. Host interoperability remains unverified.

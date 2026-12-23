@@ -27,3 +27,4 @@
 - Added opt-in task creation for read-only `project_inspect`, persisted status/result/error, `tasks/get`, cooperative `tasks/cancel`, bounded state store, and restart-to-failed recovery.
 - CLI suite/web/desktop execution tasks remain disabled until trust authorization and process cancellation can be enforced. Real MCP host compatibility remains unverified.
 - Added an opt-in MCP Tasks slice for asynchronous, read-only project inspection and retrieval/cancellation.
+- Applied MCP task TTL pruning on store load, get, cancel, and create; added expired/live/active record boundary coverage.

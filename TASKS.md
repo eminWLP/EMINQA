@@ -6,7 +6,7 @@ Durumlar kanıta göre tutulur. `BLOCKED`, `INCONCLUSIVE` veya araç eksikliği 
 
 - [ ] **P1 / WEB-ORACLE:** Form kalıcılık oracle'ını dil ve arayüz varyantlarında doğrula. Kabul: sağlam uygulama `PASS`; sentetik değeri işlem sonrası gösterip yeniden açınca kaybeden uygulama `FAIL`; yalnızca genel/semantiği bilinmeyen bildirim `INCONCLUSIVE`; her karar için DOM, tarayıcı deposu, alan sıfırlama ve yeniden açma kanıtı raporlanır.
 - [ ] **P2 / T-008b:** `src/eval.rs` mutasyon survivor'larını sınıflandır; bağımsız kör benchmark ekle. Kabul: tüm survivor'lar caught/equivalent/unviable diye gerekçeli sınıflanır; benchmark cevap anahtarı runner'dan ayrıdır; en az 30 pozitif/negatif vaka ve örneklem büyüklüğü raporlanır.
-- [ ] **P3 / MCP-TASK:** Test başlatma task'ları, restart/iptal negatif testleri, gerçek host uyumluluğu. Opt-in Tasks extension'ın güvenli temeli eklendi: salt-okunur `project_inspect` async, `tasks/get`, `tasks/cancel`, kalıcı görev kaydı. Keyfi komut yok; CLI/web test çalıştırma task'ı henüz yok.
+- [ ] **P3 / MCP-TASK:** Test başlatma task'ları, restart/iptal negatif testleri, gerçek host uyumluluğu. Opt-in Tasks extension'ın güvenli temeli eklendi: salt-okunur `project_inspect` async, `tasks/get`, `tasks/cancel`, kalıcı görev kaydı. TTL yükleme/get/cancel/oluşturma yollarında uygulanıyor ve expiry birim testi var. Keyfi komut yok; CLI/web test çalıştırma task'ı henüz yok.
 
 ## Sonraki bağımlı işler
 
