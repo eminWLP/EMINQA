@@ -42,8 +42,8 @@ flowchart TD
 | Değerlendirme/mutasyon | `src/eval.rs` | TP/FP/TN/FN ve metrikler var; bağımsız kör benchmark yok |
 | Regresyon | `src/regression.rs` | FAIL promote çekirdeği var; tam geliştirici döngüsü yok |
 | EminHub sözleşme istemcisi | `docs/EMINHUB_CONTRACT.md` | Sözleşme taslağı, canlı entegrasyon doğrulanmadı |
-| Türkçe kullanıcı arayüzü | `src/gui.rs` | Düşük kaynaklı yerel Win32 GUI: proje inceleme ve açık güven checkbox'lı test başlatma; dosya seçiciler/ürün cilası henüz yok |
-| Windows paketleme | `packaging/windows/` | NSIS kullanıcı-scope paketi ve CI kurulum smoke akışı eklendi; gerçek paket CI çalışması bekleniyor |
+| Türkçe kullanıcı arayüzü | `src/gui.rs` | Düşük kaynaklı yerel Win32 GUI: proje inceleme, açık güven checkbox'lı test başlatma ve test paketi/hedef/kanıt klasörü seçicileri; görsel/erişilebilirlik cilası açık |
+| Windows paketleme | `packaging/windows/` | NSIS kullanıcı-scope paketi ve CI kurulum smoke akışı eklendi; son smoke koşusunda kurulum yolu argümanı hatalıydı, düzeltme CI'da bekliyor |
 
 ### Planlanan evrensel test bileşenlerinin mevcut karşılığı
 

@@ -47,9 +47,11 @@ jobs:
       - name: Install and smoke-test packaged CLI
         shell: pwsh
         run: |
-          $installRoot = Join-Path $env:RUNNER_TEMP 'EminQA Package Smoke'
+          # NSIS requires its final /D= argument without quotes, even when the path has spaces.
+          # Keep this disposable CI destination space-free so native argument parsing is exact.
+          $installRoot = Join-Path $env:RUNNER_TEMP 'eminqa-package-smoke'
           $installer = Resolve-Path '.\dist\EminQA-Setup-0.1.0-x64.exe'
-          & $installer.Path /S "/D=$installRoot"
+          & $installer.Path /S /D=$installRoot
           if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'eminqa.exe'))) { throw 'Installer did not place eminqa.exe in the requested install directory' }
           if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'adapters\desktop\discover.ps1'))) { throw 'Installed UIA discovery adapter is missing' }
           if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'adapters\desktop\eminqa-uia.ps1'))) { throw 'Installed UIA test adapter is missing' }

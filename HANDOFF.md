@@ -5,15 +5,16 @@ Son güncelleme: 2026-12-24
 ## Devam — AppContainer ve Windows dağıtımı (2026-12-24)
 - `src/appcontainer.rs` Windows AppContainer profil yönetimi, özel hedef kopyası, capability'siz süreç token'ı, sınırlı handle mirası, alt süreç politikası, Job Object süreç/bellek limiti, zaman aşımı ve kurtarma lease'i içeriyor. `run --appcontainer` yolu runner'a bağlandı. İzolasyon doğrulama kilidi kapalı olduğundan hedef komutları halen `BLOCKED`; güvenilmeyen uygulama çalıştırılmıyor.
 - Windows hedefli Rust kontrolü ve yerel `cargo test` geçti. Gerçek `whoami.exe` ve `cmd.exe` başlatmaları `0xC0000142` ile başarısız olduğundan izolasyon kabul edilmedi. Dosya sistemi yarış/ACL denetimi ve kişisel veri/ağ/reparse/masaüstü negatifleri bekliyor. `--appcontainer` ürün güvenlik onayı değildir.
-- Dağıtım için yönetici istemeyen NSIS scripti, PowerShell build wrapper'ı ve Windows CI kurulum/doctor/kaldırma smoke adımları eklendi. Yerel makinede `makensis` yok; gerçek paket ve CI sonucu henüz yok.
-- Sonraki iş: CI NSIS derlemesini gerçek çıktı ile doğrula; AppContainer başlangıç hatasının kök nedenini sınırlı biçimde teşhis et, gerçek negatifsiz güvenilmeyen süreç yürütmeyi kapalı tut; ardından bağımsız kör benchmark veya GUI kaynak koduna devam et.
+- Dağıtım için yönetici istemeyen NSIS scripti, PowerShell build wrapper'ı ve Windows CI kurulum/doctor/kaldırma smoke adımları eklendi. CI installer'ı derledi; smoke testi `/D` hedefini boşluk içeren ve tırnaklanan parametreyle verdiğinden varsayılan dizine kurulum yaptı. Düzeltme boşluksuz, tırnaksız bir test dizini kullanıyor; yeni CI koşusu bekleniyor.
+- `src/gui.rs` test paketi JSON'u ile hedef ve kanıt klasörü için yerel Windows seçicileri sunuyor. Dosya ve klasör diyalogları gerçek GUI'de açıldı; iptal sonrası alanlar aynı kaldı.
+- Sonraki iş: paket CI düzeltmesini doğrula, sonra bağımsız kör benchmark veya hedef odaklı masaüstü keşif eylemleri için kaynak koduna devam et. AppContainer pozitif ve sınır testleri olmadan güvenilmeyen süreç yürütme kapalı kalmalı.
 
 ## Devam — Salt okunur masaüstü keşfi (2026-12-24)
 - `eminqa desktop-discover --pid <PID>` eklendi. Kullanıcı açıkça seçtiği mevcut pencere sürecini verir; uygulama başlatılmaz, tıklanmaz, yazı yazılmaz ve edit kontrol değerleri okunmaz. UIA ağacı 600 öğe ile sınırlandırılır ve sorgu 15 saniyede sonlandırılır.
 - Gerçek Windows WinForms fixture'ında keşif `Inconclusive` (beklenen; bu kalite testi değil) olarak tamamlandı, 8 kontrol kaydetti, iki buton adını `Topla`/`Kaydet` olarak çıkardı; `values_read=false`, `actions_executed=false`. Kanıt manifest doğrulaması geçerli. Olmayan PID `BLOCKED` oldu.
 - Dağıtım paketine UIA scriptleri eklendi; CI'daki ilk paket işi NSIS kurulumunu buldu fakat derleyici yolunu tespit edemedi. Build wrapper artık resmi `C:\Program Files (x86)\NSIS` yolunu da arıyor; sonraki CI sonucu bekleniyor.
-- `src/gui.rs` ile yerel Win32 GUI dikey dilimi eklendi: hedef inceleme ve güven checkbox'ı varsayılan kapalı olan test başlatma. Gerçek GUI'de keşif sonucu gösterildi ve checkbox kapalıyken üç hedef vaka `BLOCKED` kaldı. Dosya seçiciler/erişilebilirlik cilası ve güvenli CI paket testi açık.
-- NSIS ilk kez CI'da başarıyla derlendi. Kurulum smoke adımı GUI installer için `$LASTEXITCODE` değerinin boş olmasını başarısızlık sanmıştı; dosya varlığına dayalı kontrolle düzeltildi. Üçüncü CI koşusu bekleniyor.
+- `src/gui.rs` ile yerel Win32 GUI dikey dilimi ve test paketi/hedef/kanıt alanları için dosya/klasör seçicileri eklendi. Gerçek GUI'de keşif sonucu gösterildi ve güven checkbox'ı kapalıyken üç hedef vaka `BLOCKED` kaldı. Görsel ve erişilebilirlik cilası açık.
+- NSIS ilk kez CI'da başarıyla derlendi. Son smoke testte NSIS `/D` argümanı tırnakla ve boşluklu hedefle iletildiği için kurulum varsayılan dizine gitti. CI şimdi boşluksuz geçici dizin kullanıyor ve `/D` argümanını tırnaksız veriyor; yeni koşu bekleniyor.
 
 ## Tamamlanan İşler
 - **Codex devralma (`9e62e03`):** Yerel Antigravity commit'i ve değişiklikleri korundu; MCP `evidence_read` / `bug_reproduce` dosya erişimi sınırlandırıldı, negatif testler eklendi (13 test PASS).

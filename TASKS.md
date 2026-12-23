@@ -19,8 +19,8 @@ Durumlar kanıta göre tutulur. `BLOCKED`, `INCONCLUSIVE` veya araç eksikliği 
 - [~] **SECURITY / APPCONTAINER:** Windows API tabanlı AppContainer profil/süreç deneme yolu kodlandı; gerçek süreçler `0xC0000142` ile sonlandı. Kaynak güvenlik kilidi kapalı ve CLI hedef çalıştırmasını `BLOCKED` yapıyor. ACL/TOCTOU ve gerçek negatif testler geçmeden açılamaz.
 - [ ] **PROVIDER:** İsteğe bağlı sağlayıcı adaptörü; Level 0/1 LLM'siz çalışmaya devam eder.
 - [ ] **EMINHUB:** Sürümlü paket ve örnek istemci; EminHub canlı entegrasyonu ayrı doğrulanır ve deposuna izinsiz dokunulmaz.
-- [~] **GUI/SHIP:** Yerel Win32 Türkçe GUI dikey dilimi eklendi; dosya seçici, erişilebilirlik/görsel polish, güncelleme ve temiz kurulum kabulü açık.
-- [~] **SHIP / NSIS:** GUI ve UIA scriptleriyle kullanıcı alanına kurulan/kaldırılan NSIS betiği eklendi. Windows CI paket/kurulum smoke akışı hazır; son CI doğrulaması bekleniyor.
+- [~] **GUI/SHIP:** Yerel Win32 Türkçe GUI dikey dilimi ve test paketi/hedef/kanıt klasörü seçicileri eklendi, gerçek GUI'de açılış ve iptal denendi; görsel/erişilebilirlik cilası, güncelleme ve temiz kurulum kabulü açık.
+- [~] **SHIP / NSIS:** GUI ve UIA scriptleriyle kullanıcı alanına kurulan/kaldırılan NSIS betiği eklendi. Installer CI'da derlendi; smoke test `/D` yolunu varsayılan dizine kurduğu için kaldı. Boşluksuz tırnaksız CI yolu düzeltmesi yeni koşuda doğrulanacak.
 
 ## Mevcut uygulanan alanlar
 
