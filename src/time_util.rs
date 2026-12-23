@@ -1,4 +1,16 @@
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+static ID_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+/// Generates a collision-resistant identifier combining UTC millis, PID, and
+/// a process-local monotonic sequence number.
+pub fn unique_id(prefix: &str) -> String {
+    let millis = now_unix_millis();
+    let pid = std::process::id();
+    let seq = ID_COUNTER.fetch_add(1, Ordering::Relaxed);
+    format!("{prefix}-{millis}-{pid}-{seq}")
+}
 
 /// Returns the current UTC time formatted as RFC 3339 (`YYYY-MM-DDTHH:MM:SSZ`)
 /// using pure `std` to avoid pulling in an external date/time crate.
@@ -42,6 +54,14 @@ pub fn format_unix_secs_rfc3339(secs: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::format_unix_secs_rfc3339;
+
+    #[test]
+    fn unique_ids_do_not_collide_in_tight_loop() {
+        let a = super::unique_id("run");
+        let b = super::unique_id("run");
+        assert_ne!(a, b);
+        assert!(a.starts_with("run-"));
+    }
 
     #[test]
     fn formats_known_timestamps() {

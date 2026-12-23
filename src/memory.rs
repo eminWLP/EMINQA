@@ -1,7 +1,7 @@
 use crate::model::{
     FailureMemoryEntry, FailureMemoryStore, MemoryStatus, SCHEMA_VERSION, TaskStore,
 };
-use crate::time_util::{now_rfc3339_utc, now_unix_millis};
+use crate::time_util::{now_rfc3339_utc, unique_id};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -28,9 +28,15 @@ pub fn load_memory(state_dir: &Path) -> Result<FailureMemoryStore, String> {
 
 pub fn save_memory(state_dir: &Path, store: &FailureMemoryStore) -> Result<(), String> {
     fs::create_dir_all(state_dir).map_err(|e| format!("state dizini oluşturulamadı: {e}"))?;
-    let json =
-        serde_json::to_string_pretty(store).map_err(|e| format!("hafıza serileştirilemedi: {e}"))?;
-    fs::write(memory_path(state_dir), json).map_err(|e| format!("hafıza yazılamadı: {e}"))
+    let json = serde_json::to_string_pretty(store)
+        .map_err(|e| format!("hafıza serileştirilemedi: {e}"))?;
+    let target = memory_path(state_dir);
+    let tmp = state_dir.join(format!("{}.tmp", unique_id("failure_memory")));
+    fs::write(&tmp, json).map_err(|e| format!("geçici hafıza yazılamadı: {e}"))?;
+    if target.exists() {
+        let _ = fs::remove_file(&target);
+    }
+    fs::rename(&tmp, &target).map_err(|e| format!("hafıza dosyası taşınamadı: {e}"))
 }
 
 pub fn add_memory_entry(
@@ -45,7 +51,7 @@ pub fn add_memory_entry(
     let mut store = load_memory(state_dir)?;
     let now = now_rfc3339_utc();
     let entry = FailureMemoryEntry {
-        id: format!("mem-{}", now_unix_millis()),
+        id: unique_id("mem"),
         project,
         title,
         symptom,

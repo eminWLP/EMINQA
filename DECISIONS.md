@@ -19,3 +19,11 @@
 ## ADR-005: Yapay Zekâ Çıkarımı Olmadan Tam Klasik Çekirdek
 - **Karar:** Faz 1'de hiçbir LLM çağrısı yapılmaz.
 - **Gerekçe:** Kota bittiğinde veya çevrimdışı ortamda EminQA tamamen çalışır durumda kalmalı; prompt injection riski çekirdekte sıfır olmalı.
+
+## ADR-006: Faz 2 Web Adaptörü İçin `playwright-core` + Sistem Chrome
+- **Karar:** `adapters/web/` altında `playwright-core` (Apache-2.0) kullanılır ve doğrudan sistemdeki Google Chrome (`C:\Program Files\Google\Chrome\Application\chrome.exe`) çalıştırılır. Orkestrasyon, SHA-256 kanıt manifesti ve yayın kapısı Rust çekirdeğinde (`src/web.rs`) kalır.
+- **Gerekçe:** Ücretli API yoktur, ek ~200 MB Chromium indirmesi yapılmaz, Node `v24.19.0` ve Chrome zaten mevcuttur.
+
+## ADR-007: Windows Süreç Yönetimi vs Güvenlik Sandbox'ı Ayrımı
+- **Karar:** `taskkill /T /F /PID` ve zaman aşımı yalnızca **süreç yaşam döngüsü yönetimidir**; güvenlik sandbox'ı değildir. `--untrusted` bayrağı verildiğinde OS sandbox (AppContainer/VM) olmadığı için çalıştırma `BLOCKED` olarak reddedilir.
+- **Gerekçe:** Job Object tek başına dosya/ağ izolasyonu sağlamaz; sahte güvenlik iddiası yasaktır.

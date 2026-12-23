@@ -6,6 +6,7 @@ mod oracle;
 mod runner;
 mod security;
 mod time_util;
+mod web;
 
 use clap::{Parser, Subcommand};
 use model::{MemoryStatus, ReleaseDecisionKind, RunReport, TestStatus};
@@ -40,6 +41,9 @@ enum Commands {
         target: PathBuf,
         #[arg(long, default_value = "evidence")]
         evidence_dir: PathBuf,
+        /// Güvenilmeyen proje olarak işaretler; OS sandbox yoksa çalıştırmayı BLOCKED yapar
+        #[arg(long)]
+        untrusted: bool,
     },
     /// Kanıt klasörünün SHA-256 manifest ve dosya bütünlüğünü doğrular
     Verify { run_dir: PathBuf },
@@ -57,6 +61,24 @@ enum Commands {
     Memory {
         #[command(subcommand)]
         action: MemoryAction,
+    },
+    /// Gerçek Chrome/Playwright üzerinde sıfır-LLM web keşfi yapar ve kanıt üretir
+    WebExplore {
+        #[arg(long)]
+        url: String,
+        #[arg(long, default_value_t = 15)]
+        max_pages: usize,
+        #[arg(long, default_value = "evidence")]
+        evidence_dir: PathBuf,
+    },
+    /// Gerçek Chrome/Playwright üzerinde declarative web senaryosunu çalıştırır
+    WebRun {
+        #[arg(long)]
+        scenario: PathBuf,
+        #[arg(long)]
+        base_url: Option<String>,
+        #[arg(long, default_value = "evidence")]
+        evidence_dir: PathBuf,
     },
     /// Yerel ortamı ve LLM-siz çalışabilirlik durumunu kontrol eder
     Doctor,
@@ -118,7 +140,10 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
                 println!("Güven: {}", result.detection_confidence);
                 println!("Destek durumu: {:?}", result.support_status);
                 println!("Özet: {}", result.honest_summary_tr);
-                println!("Kaynak parmak izi (SHA-256): {}", result.source_fingerprint_sha256);
+                println!(
+                    "Kaynak parmak izi (SHA-256): {}",
+                    result.source_fingerprint_sha256
+                );
                 println!(
                     "Taranan dosya: {} | Atlanan hassas dosya: {}",
                     result.scanned_files, result.skipped_sensitive_files
@@ -140,12 +165,16 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
             suite,
             target,
             evidence_dir,
+            untrusted,
         } => {
-            let outcome = runner::run_suite(&suite, &target, &evidence_dir)?;
+            let outcome = runner::run_suite(&suite, &target, &evidence_dir, untrusted)?;
             println!("=== EminQA Test Çalıştırması Tamamlandı ===");
             println!("Run ID: {}", outcome.report.run_id);
             println!("Kanıt klasörü: {}", outcome.run_dir.display());
-            println!("Yayın kararı: {:?}", outcome.report.release_decision.decision);
+            println!(
+                "Yayın kararı: {:?}",
+                outcome.report.release_decision.decision
+            );
             for case in &outcome.report.cases {
                 println!(
                     "  [{:?}] {} — {} ({} ms) | {}",
@@ -164,8 +193,8 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
         }
         Commands::Verify { run_dir } => {
             let res = evidence::verify_evidence_bundle(&run_dir)?;
-            let text = serde_json::to_string_pretty(&res)
-                .map_err(|e| format!("JSON üretilemedi: {e}"))?;
+            let text =
+                serde_json::to_string_pretty(&res).map_err(|e| format!("JSON üretilemedi: {e}"))?;
             println!("{text}");
             if res.valid {
                 Ok(ExitCode::SUCCESS)
@@ -182,11 +211,33 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
                 }
                 return Ok(ExitCode::from(3));
             }
+            let manifest_text = fs::read_to_string(run_dir.join("manifest.json"))
+                .map_err(|e| format!("manifest.json okunamadı: {e}"))?;
+            let manifest: model::EvidenceManifest = serde_json::from_str(&manifest_text)
+                .map_err(|e| format!("manifest.json ayrıştırılamadı: {e}"))?;
             let report_text = fs::read_to_string(run_dir.join("report.json"))
                 .map_err(|e| format!("report.json okunamadı: {e}"))?;
             let report: RunReport = serde_json::from_str(&report_text)
                 .map_err(|e| format!("report.json ayrıştırılamadı: {e}"))?;
-            println!("Kanıt bütünlüğü: GEÇERLİ ({} dosya)", verification.checked_artifacts);
+            if report.run_id != manifest.run_id {
+                eprintln!(
+                    "YAYIN ENGELLENDİ: report.run_id ({}) ile manifest.run_id ({}) uyuşmuyor.",
+                    report.run_id, manifest.run_id
+                );
+                return Ok(ExitCode::from(3));
+            }
+            if report.total_cases != report.cases.len() {
+                eprintln!(
+                    "YAYIN ENGELLENDİ: total_cases ({}) ile cases.len() ({}) uyuşmuyor.",
+                    report.total_cases,
+                    report.cases.len()
+                );
+                return Ok(ExitCode::from(3));
+            }
+            println!(
+                "Kanıt bütünlüğü: GEÇERLİ ({} dosya)",
+                verification.checked_artifacts
+            );
             println!("Yayın kararı: {:?}", report.release_decision.decision);
             for r in &report.release_decision.reasons {
                 println!("  - {r}");
@@ -253,26 +304,110 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
                 }
             }
         },
+        Commands::WebExplore {
+            url,
+            max_pages,
+            evidence_dir,
+        } => {
+            let outcome = web::run_web_explore(&url, max_pages, &evidence_dir)?;
+            println!("=== EminQA Web Keşfi Tamamlandı ===");
+            println!("Run ID: {}", outcome.report.run_id);
+            println!("Kanıt klasörü: {}", outcome.run_dir.display());
+            println!("Süre: {} ms", outcome.report.total_duration_ms);
+            println!(
+                "Yayın kararı: {:?}",
+                outcome.report.release_decision.decision
+            );
+            for case in &outcome.report.cases {
+                println!("  [{:?}] {} — {}", case.status, case.id, case.title);
+                if !case.actual_outcome.is_empty() {
+                    println!("      -> {}", case.actual_outcome);
+                }
+            }
+            match outcome.report.release_decision.decision {
+                ReleaseDecisionKind::Approved => Ok(ExitCode::SUCCESS),
+                _ => Ok(ExitCode::from(1)),
+            }
+        }
+        Commands::WebRun {
+            scenario,
+            base_url,
+            evidence_dir,
+        } => {
+            let outcome = web::run_web_scenario(&scenario, base_url.as_deref(), &evidence_dir)?;
+            println!("=== EminQA Web Senaryosu Tamamlandı ===");
+            println!("Run ID: {}", outcome.report.run_id);
+            println!("Kanıt klasörü: {}", outcome.run_dir.display());
+            println!("Süre: {} ms", outcome.report.total_duration_ms);
+            println!(
+                "Yayın kararı: {:?}",
+                outcome.report.release_decision.decision
+            );
+            for case in &outcome.report.cases {
+                println!(
+                    "  [{:?}] {} — {} ({} ms)",
+                    case.status, case.id, case.title, case.duration_ms
+                );
+                for f in &case.failures {
+                    println!("      -> {f}");
+                }
+            }
+            match outcome.report.release_decision.decision {
+                ReleaseDecisionKind::Approved => Ok(ExitCode::SUCCESS),
+                _ => Ok(ExitCode::from(1)),
+            }
+        }
         Commands::Doctor => {
             println!("=== EminQA Doctor ===");
             println!("OS: {} {}", std::env::consts::OS, std::env::consts::ARCH);
             println!("LLM-siz klasik motor: HAZIR");
             println!("Zorunlu ücretli API: YOK");
             println!("Zorunlu Docker / daemon: YOK");
-            for tool in &["git", "rustc", "cargo", "rustfmt", "node", "npm", "playwright", "cargo-mutants", "py"] {
+            for tool in &[
+                "git",
+                "rustc",
+                "cargo",
+                "rustfmt",
+                "node",
+                "npm",
+                "playwright",
+                "cargo-mutants",
+                "py",
+            ] {
                 let found = check_tool(tool);
                 println!("  tool {:<14}: {}", tool, if found { "VAR" } else { "YOK" });
             }
-            let chrome = Path::new(r"C:\Program Files\Google\Chrome\Application\chrome.exe").exists();
-            println!("  chrome             : {}", if chrome { "VAR" } else { "YOK" });
+            let local_pw = Path::new("adapters/web/node_modules/playwright-core").is_dir();
+            println!(
+                "  playwright-core    : {}",
+                if local_pw {
+                    "VAR (adapters/web)"
+                } else {
+                    "YOK"
+                }
+            );
+            let chrome =
+                Path::new(r"C:\Program Files\Google\Chrome\Application\chrome.exe").exists();
+            println!(
+                "  chrome             : {}",
+                if chrome { "VAR" } else { "YOK" }
+            );
             Ok(ExitCode::SUCCESS)
         }
     }
 }
 
 fn check_tool(name: &str) -> bool {
-    Command::new("where")
-        .arg(name)
+    let flag = if name == "py" { "-V" } else { "--version" };
+    if name == "npm" && cfg!(windows) {
+        return Command::new("npm.cmd")
+            .arg(flag)
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false);
+    }
+    Command::new(name)
+        .arg(flag)
         .output()
         .map(|o| o.status.success())
         .unwrap_or(false)

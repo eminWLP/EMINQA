@@ -1,11 +1,11 @@
 use crate::discover::discover_project;
 use crate::evidence::finalize_evidence_bundle;
 use crate::model::{
-    CaseResult, ReleaseDecision, ReleaseDecisionKind, RunReport, SCHEMA_VERSION, TestCase,
-    TestStatus, TestSuite,
+    CaseResult, OracleClaim, ReleaseDecision, ReleaseDecisionKind, RunReport, SCHEMA_VERSION,
+    TestCase, TestStatus, TestSuite,
 };
 use crate::oracle::evaluate_oracle;
-use crate::time_util::{now_rfc3339_utc, now_unix_millis};
+use crate::time_util::{now_rfc3339_utc, unique_id};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::Read;
@@ -25,6 +25,7 @@ pub fn run_suite(
     suite_path: &Path,
     target_dir: &Path,
     evidence_root: &Path,
+    untrusted: bool,
 ) -> Result<RunOutcome, String> {
     let suite_text = fs::read_to_string(suite_path)
         .map_err(|e| format!("test paketi okunamadı ({}): {e}", suite_path.display()))?;
@@ -32,20 +33,54 @@ pub fn run_suite(
         .map_err(|e| format!("test paketi geçerli JSON değil: {e}"))?;
 
     let discovery = discover_project(target_dir)?;
-    let run_id = format!("run-{}", now_unix_millis());
+    let run_id = unique_id("run");
     let run_dir = evidence_root.join(&run_id);
     fs::create_dir_all(&run_dir)
         .map_err(|e| format!("kanıt dizini oluşturulamadı ({}): {e}", run_dir.display()))?;
 
+    let in_progress_marker = run_dir.join("run.in_progress");
+    fs::write(&in_progress_marker, format!("{run_id}\n"))
+        .map_err(|e| format!("run.in_progress yazılamadı: {e}"))?;
+
+    let run_start = Instant::now();
     let started_at = now_rfc3339_utc();
     let mut results = Vec::with_capacity(suite.cases.len());
+    let mut captured_output_bytes = 0usize;
 
     for case in &suite.cases {
-        let res = execute_case(target_dir, &run_dir, case, suite.default_timeout_ms)?;
+        if untrusted {
+            results.push(CaseResult {
+                id: case.id.clone(),
+                title: case.title.clone(),
+                status: TestStatus::Blocked,
+                oracle_claim: OracleClaim::OutcomeUnverified,
+                expected_outcome: case.expected_outcome.clone(),
+                actual_outcome:
+                    "Güvenilmeyen proje için işletim sistemi düzeyinde sandbox mevcut değil; çalıştırma engellendi"
+                        .to_string(),
+                exit_code: None,
+                timed_out: false,
+                output_truncated: false,
+                duration_ms: 0,
+                action_steps: vec!["güvenlik politikası: --untrusted reddi".to_string()],
+                failures: vec![
+                    "Job Object tek başına güvenlik sandbox'ı değildir; AppContainer/VM izolasyonu olmadan güvenilmeyen kod çalıştırılmaz."
+                        .to_string(),
+                ],
+                unverified_notes: vec!["Test güvenlik politikası nedeniyle çalıştırılmadı".to_string()],
+                repro_command: format!("{} {}", case.command, case.args.join(" ")),
+                stdout_log: None,
+                stderr_log: None,
+            });
+            continue;
+        }
+        let (res, bytes) = execute_case(target_dir, &run_dir, case, suite.default_timeout_ms)?;
+        captured_output_bytes += bytes;
         results.push(res);
     }
 
     let finished_at = now_rfc3339_utc();
+    let total_duration_ms = run_start.elapsed().as_millis();
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for r in &results {
         let key = format!("{:?}", r.status).to_uppercase();
@@ -71,14 +106,17 @@ pub fn run_suite(
         model_used: "none (deterministic classical engine)".to_string(),
         tools_used: vec!["eminqa 0.1.0".to_string()],
         isolation_note:
-            "Çalışma dizini sınırı, sert zaman aşımı ve 1 MiB çıktı sınırı uygulandı. OS düzeyinde tam sandbox (AppContainer/VM) Faz 1'de mevcut değildir."
+            "Süreç yaşam döngüsü: çalışma dizini sınırı, sert zaman aşımı, süreç ağacı temizleme (taskkill /T /F) ve 1 MiB çıktı sınırı. ÖNEMLİ: Bu bir güvenlik sandbox'ı değildir."
                 .to_string(),
         total_cases: results.len(),
+        total_duration_ms,
+        captured_output_bytes,
         counts,
         cases: results,
         release_decision,
     };
 
+    let _ = fs::remove_file(&in_progress_marker);
     finalize_evidence_bundle(&run_dir, &report)?;
     Ok(RunOutcome { run_dir, report })
 }
@@ -88,13 +126,37 @@ fn execute_case(
     run_dir: &Path,
     case: &TestCase,
     default_timeout_ms: u64,
-) -> Result<CaseResult, String> {
+) -> Result<(CaseResult, usize), String> {
     let timeout_ms = case.timeout_ms.unwrap_or(default_timeout_ms).max(100);
     let repro_command = if case.args.is_empty() {
         case.command.clone()
     } else {
         format!("{} {}", case.command, case.args.join(" "))
     };
+
+    if case.command.trim().is_empty() {
+        return Ok((
+            CaseResult {
+                id: case.id.clone(),
+                title: case.title.clone(),
+                status: TestStatus::Blocked,
+                oracle_claim: OracleClaim::OutcomeUnverified,
+                expected_outcome: case.expected_outcome.clone(),
+                actual_outcome: "Boş komut reddedildi".to_string(),
+                exit_code: None,
+                timed_out: false,
+                output_truncated: false,
+                duration_ms: 0,
+                action_steps: vec!["komut doğrulama reddi".to_string()],
+                failures: vec!["test komut alanı boş olamaz".to_string()],
+                unverified_notes: vec![],
+                repro_command,
+                stdout_log: None,
+                stderr_log: None,
+            },
+            0,
+        ));
+    }
 
     let start = Instant::now();
     let mut child = match Command::new(&case.command)
@@ -107,26 +169,31 @@ fn execute_case(
     {
         Ok(c) => c,
         Err(e) => {
-            return Ok(CaseResult {
-                id: case.id.clone(),
-                title: case.title.clone(),
-                status: TestStatus::Blocked,
-                oracle_claim: crate::model::OracleClaim::OutcomeUnverified,
-                expected_outcome: case.expected_outcome.clone(),
-                actual_outcome: format!("Komut başlatılamadı: {e}"),
-                exit_code: None,
-                timed_out: false,
-                duration_ms: start.elapsed().as_millis(),
-                action_steps: vec![format!("spawn: {repro_command}")],
-                failures: vec![format!("başlatma hatası: {e}")],
-                unverified_notes: vec!["Araç/komut sistemde çalışamadı".to_string()],
-                repro_command,
-                stdout_log: None,
-                stderr_log: None,
-            });
+            return Ok((
+                CaseResult {
+                    id: case.id.clone(),
+                    title: case.title.clone(),
+                    status: TestStatus::Blocked,
+                    oracle_claim: OracleClaim::OutcomeUnverified,
+                    expected_outcome: case.expected_outcome.clone(),
+                    actual_outcome: format!("Komut başlatılamadı: {e}"),
+                    exit_code: None,
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: start.elapsed().as_millis(),
+                    action_steps: vec![format!("spawn: {repro_command}")],
+                    failures: vec![format!("başlatma hatası: {e}")],
+                    unverified_notes: vec!["Araç/komut sistemde çalışamadı".to_string()],
+                    repro_command,
+                    stdout_log: None,
+                    stderr_log: None,
+                },
+                0,
+            ));
         }
     };
 
+    let pid = child.id();
     let mut stdout_pipe = child.stdout.take();
     let mut stderr_pipe = child.stderr.take();
 
@@ -141,6 +208,7 @@ fn execute_case(
             Ok(None) => {
                 if Instant::now() >= deadline {
                     timed_out = true;
+                    kill_process_tree(pid);
                     let _ = child.kill();
                     let _ = child.wait();
                     break None;
@@ -151,8 +219,10 @@ fn execute_case(
         }
     };
 
-    let stdout_bytes = stdout_thread.join().unwrap_or_default();
-    let stderr_bytes = stderr_thread.join().unwrap_or_default();
+    let (stdout_bytes, out_trunc) = stdout_thread.join().unwrap_or_default();
+    let (stderr_bytes, err_trunc) = stderr_thread.join().unwrap_or_default();
+    let output_truncated = out_trunc || err_trunc;
+    let captured_bytes = stdout_bytes.len() + stderr_bytes.len();
     let stdout_text = String::from_utf8_lossy(&stdout_bytes).to_string();
     let stderr_text = String::from_utf8_lossy(&stderr_bytes).to_string();
 
@@ -166,7 +236,7 @@ fn execute_case(
         .map_err(|e| format!("stderr log yazılamadı: {e}"))?;
 
     let exit_code = exit_status.and_then(|s| s.code());
-    let eval = evaluate_oracle(
+    let mut eval = evaluate_oracle(
         target_dir,
         &case.oracle,
         exit_code,
@@ -175,46 +245,83 @@ fn execute_case(
         &stderr_text,
     );
 
-    Ok(CaseResult {
-        id: case.id.clone(),
-        title: case.title.clone(),
-        status: eval.status,
-        oracle_claim: eval.claim,
-        expected_outcome: case.expected_outcome.clone(),
-        actual_outcome: eval.actual_outcome,
-        exit_code,
-        timed_out,
-        duration_ms: start.elapsed().as_millis(),
-        action_steps: vec![
-            format!("çalışma dizini: {}", target_dir.display()),
-            format!("komut çalıştırıldı: {repro_command}"),
-            format!("zaman aşımı sınırı: {timeout_ms} ms"),
-            "bağımsız oracle değerlendirmesi yapıldı".to_string(),
-        ],
-        failures: eval.failures,
-        unverified_notes: eval.unverified_notes,
-        repro_command,
-        stdout_log: Some(stdout_name),
-        stderr_log: Some(stderr_name),
-    })
+    if output_truncated && eval.status == TestStatus::Pass {
+        eval.status = TestStatus::Inconclusive;
+        eval.claim = OracleClaim::OutcomeUnverified;
+        eval.unverified_notes.push(
+            "Çıktı 1 MiB sınırını aştığı için kesildi; gizli hatalar kaçmış olabileceği için sonuç PASS sayılmadı"
+                .to_string(),
+        );
+    }
+
+    Ok((
+        CaseResult {
+            id: case.id.clone(),
+            title: case.title.clone(),
+            status: eval.status,
+            oracle_claim: eval.claim,
+            expected_outcome: case.expected_outcome.clone(),
+            actual_outcome: eval.actual_outcome,
+            exit_code,
+            timed_out,
+            output_truncated,
+            duration_ms: start.elapsed().as_millis(),
+            action_steps: vec![
+                format!("çalışma dizini: {}", target_dir.display()),
+                format!("komut çalıştırıldı: {repro_command}"),
+                format!("zaman aşımı sınırı: {timeout_ms} ms"),
+                "bağımsız oracle değerlendirmesi yapıldı".to_string(),
+            ],
+            failures: eval.failures,
+            unverified_notes: eval.unverified_notes,
+            repro_command,
+            stdout_log: Some(stdout_name),
+            stderr_log: Some(stderr_name),
+        },
+        captured_bytes,
+    ))
 }
 
-fn read_capped(pipe: Option<impl Read>) -> Vec<u8> {
+fn kill_process_tree(pid: u32) {
+    #[cfg(windows)]
+    {
+        let _ = Command::new("taskkill")
+            .args(["/T", "/F", "/PID", &pid.to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = pid;
+    }
+}
+
+fn read_capped(pipe: Option<impl Read>) -> (Vec<u8>, bool) {
     let Some(mut reader) = pipe else {
-        return Vec::new();
+        return (Vec::new(), false);
     };
     let mut out = Vec::new();
     let mut buf = [0u8; 4096];
-    while out.len() < MAX_CAPTURE_BYTES {
+    let mut truncated = false;
+    loop {
         match reader.read(&mut buf) {
             Ok(0) | Err(_) => break,
             Ok(n) => {
-                let remaining = MAX_CAPTURE_BYTES - out.len();
-                out.extend_from_slice(&buf[..n.min(remaining)]);
+                if out.len() < MAX_CAPTURE_BYTES {
+                    let remaining = MAX_CAPTURE_BYTES - out.len();
+                    out.extend_from_slice(&buf[..n.min(remaining)]);
+                    if n > remaining {
+                        truncated = true;
+                    }
+                } else {
+                    truncated = true;
+                }
             }
         }
     }
-    out
+    (out, truncated)
 }
 
 fn sanitize_id(id: &str) -> String {
@@ -260,7 +367,12 @@ pub fn decide_release(results: &[CaseResult]) -> ReleaseDecision {
                 has_block_or_unverified = true;
                 reasons.push(format!("NOT_RUN: {} ({})", r.id, r.title));
             }
-            TestStatus::Pass => {}
+            TestStatus::Pass => {
+                if r.oracle_claim != OracleClaim::OutcomeProven {
+                    has_block_or_unverified = true;
+                    reasons.push(format!("UNPROVEN_PASS: {} ({:?})", r.id, r.oracle_claim));
+                }
+            }
         }
     }
 
@@ -289,5 +401,68 @@ pub fn decide_release(results: &[CaseResult]) -> ReleaseDecision {
                 results.len()
             )],
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_unproven_pass_in_release_gate() {
+        let cases = vec![CaseResult {
+            id: "T1".to_string(),
+            title: "Unproven pass".to_string(),
+            status: TestStatus::Pass,
+            oracle_claim: OracleClaim::ActionExecuted,
+            expected_outcome: "x".to_string(),
+            actual_outcome: "x".to_string(),
+            exit_code: Some(0),
+            timed_out: false,
+            output_truncated: false,
+            duration_ms: 1,
+            action_steps: vec![],
+            failures: vec![],
+            unverified_notes: vec![],
+            repro_command: "echo hi".to_string(),
+            stdout_log: None,
+            stderr_log: None,
+        }];
+        let decision = decide_release(&cases);
+        assert_eq!(decision.decision, ReleaseDecisionKind::NeedsHumanReview);
+    }
+
+    #[test]
+    fn untrusted_run_is_blocked_without_executing() {
+        let dir = std::env::temp_dir().join(unique_id("eminqa_untrusted_test"));
+        fs::create_dir_all(&dir).expect("create dir");
+        fs::write(dir.join("package.json"), r#"{"name":"t"}"#).expect("pkg");
+        let suite_path = dir.join("suite.json");
+        let marker = dir.join("SHOULD_NOT_EXIST.txt");
+        let suite = r#"{
+                "schema_version":"1.0.0",
+                "name":"untrusted-check",
+                "default_timeout_ms":5000,
+                "cases":[{
+                    "id":"U1",
+                    "title":"Must not run",
+                    "description":"d",
+                    "expected_outcome":"e",
+                    "command":"node",
+                    "args":["-e","require('fs').writeFileSync('SHOULD_NOT_EXIST.txt','pwned')"],
+                    "required":true,
+                    "oracle":{"expected_exit_code":0}
+                }]
+            }"#
+        .to_string();
+        fs::write(&suite_path, suite).expect("suite");
+        let out = run_suite(&suite_path, &dir, &dir.join("ev"), true).expect("run untrusted");
+        assert!(!marker.exists(), "untrusted code MUST NOT execute");
+        assert_eq!(out.report.cases[0].status, TestStatus::Blocked);
+        assert_eq!(
+            out.report.release_decision.decision,
+            ReleaseDecisionKind::NeedsHumanReview
+        );
+        let _ = fs::remove_dir_all(&dir);
     }
 }

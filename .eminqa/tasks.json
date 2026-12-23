@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-23T19:37:00Z",
+  "updated_at": "2026-12-23T19:45:30Z",
   "tasks": [
     {
       "id": "T-001",
@@ -8,8 +8,8 @@
       "title": "Workspace and toolchain inspection",
       "status": "done",
       "owner": "antigravity",
-      "notes": "Windows 11, rustc 1.100.0 gnu, node 24.19.0, Chrome found.",
-      "updated_at": "2026-12-23T19:37:00Z"
+      "notes": "Windows 11, rustc 1.100.0 gnu, rustfmt 1.11.0, node 24.19.0, Chrome 159.",
+      "updated_at": "2026-12-23T19:45:30Z"
     },
     {
       "id": "T-002",
@@ -17,44 +17,53 @@
       "title": "Dependency research and read-only EminHub inspection",
       "status": "done",
       "owner": "antigravity",
-      "notes": "Licenses verified; EminHub Studio inspected read-only without modification.",
-      "updated_at": "2026-12-23T19:37:00Z"
+      "notes": "EminHub inspected read-only; no modifications made.",
+      "updated_at": "2026-12-23T19:45:30Z"
     },
     {
       "id": "T-003",
       "phase": "Phase 0",
-      "title": "Phase 0 architecture, security, threat model, and contract docs",
+      "title": "Architecture, security, threat model, ADR, and EminHub contract docs",
       "status": "done",
       "owner": "antigravity",
-      "notes": "AGENTS, ARCHITECTURE, RESEARCH, SECURITY, THREAT_MODEL, DECISIONS, DEPENDENCIES, EMINHUB_CONTRACT created.",
-      "updated_at": "2026-12-23T19:37:00Z"
+      "notes": "All docs created and updated through ADR-007.",
+      "updated_at": "2026-12-23T19:45:30Z"
     },
     {
       "id": "T-004",
       "phase": "Phase 1",
-      "title": "Rust core CLI, discovery, oracle, evidence, memory, release gate",
+      "title": "Independent Rust core CLI, oracle, evidence, memory, release gate",
       "status": "done",
       "owner": "antigravity",
-      "notes": "cargo clippy --all-targets -- -D warnings = 0, cargo test = 5/5 passed, release binary 2.8 MB.",
-      "updated_at": "2026-12-23T19:37:00Z"
+      "notes": "Verified at target/release/eminqa.exe (2.9 MB).",
+      "updated_at": "2026-12-23T19:45:30Z"
     },
     {
       "id": "T-005",
       "phase": "Phase 1",
-      "title": "Self-validation CLI fixtures (good-calc, buggy-calc, unsupported)",
+      "title": "Self-validation CLI fixtures",
       "status": "done",
       "owner": "antigravity",
       "notes": "good-calc 3/3 Pass Approved; buggy-calc 3 Fail + 1 Inconclusive Blocked; unsupported exit 2.",
-      "updated_at": "2026-12-23T19:37:00Z"
+      "updated_at": "2026-12-23T19:45:30Z"
+    },
+    {
+      "id": "T-005b",
+      "phase": "Phase 1.1",
+      "title": "Independent audit, security hardening, and negative tests",
+      "status": "done",
+      "owner": "antigravity",
+      "notes": "Reparse-point check, unique_id, taskkill /T /F, --untrusted block, run.in_progress, output truncation flag, rustfmt installed, 8/8 unit tests passed.",
+      "updated_at": "2026-12-23T19:45:30Z"
     },
     {
       "id": "T-006",
       "phase": "Phase 2",
-      "title": "Playwright web E2E adapter and screenshot evidence",
-      "status": "pending",
-      "owner": "unassigned",
-      "notes": "Requires Playwright installation (Node v24.19.0 + Chrome already available).",
-      "updated_at": "2026-12-23T19:37:00Z"
+      "title": "Playwright web adapter, bug lab, and zero-LLM DOM exploration",
+      "status": "done",
+      "owner": "antigravity",
+      "notes": "web-explore v2 caught 8 real bugs with 0 false alarms on control page; web-run passed WL-01 and caught WL-02/03/04.",
+      "updated_at": "2026-12-23T19:45:30Z"
     },
     {
       "id": "T-007",
@@ -62,8 +71,8 @@
       "title": "Windows desktop UI Automation / FlaUI adapter",
       "status": "pending",
       "owner": "unassigned",
-      "notes": "Check dotnet runtime health before choosing FlaUI bridge.",
-      "updated_at": "2026-12-23T19:37:00Z"
+      "notes": "Next concrete phase.",
+      "updated_at": "2026-12-23T19:45:30Z"
     }
   ]
 }

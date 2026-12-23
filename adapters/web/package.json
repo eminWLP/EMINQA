@@ -1,0 +1,11 @@
+{
+  "name": "eminqa-web-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Zero-cost Playwright-core browser adapter for EminQA using system Chrome",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.56.0"
+  }
+}

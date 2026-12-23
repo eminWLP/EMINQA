@@ -62,14 +62,18 @@ pub fn evaluate_oracle(
     for forbidden in &expect.stdout_not_contains {
         substantive_checks += 1;
         if stdout.contains(forbidden) {
-            failures.push(format!("stdout içinde yasaklı ifade bulundu: \"{forbidden}\""));
+            failures.push(format!(
+                "stdout içinde yasaklı ifade bulundu: \"{forbidden}\""
+            ));
         }
     }
 
     for forbidden in &expect.stderr_not_contains {
         substantive_checks += 1;
         if stderr.contains(forbidden) {
-            failures.push(format!("stderr içinde yasaklı ifade bulundu: \"{forbidden}\""));
+            failures.push(format!(
+                "stderr içinde yasaklı ifade bulundu: \"{forbidden}\""
+            ));
         }
     }
 
@@ -149,8 +153,9 @@ pub fn evaluate_oracle(
             return OracleEvaluation {
                 status: TestStatus::Inconclusive,
                 claim: OracleClaim::OutcomeUnverified,
-                actual_outcome: "Uygulama başarı iddia etti ancak bağımsız oracle kontrolü tanımlı değil"
-                    .to_string(),
+                actual_outcome:
+                    "Uygulama başarı iddia etti ancak bağımsız oracle kontrolü tanımlı değil"
+                        .to_string(),
                 failures: vec![],
                 unverified_notes: vec![
                     "Yalnızca çıkış kodu ve kendi başarı mesajı kanıt sayılmaz".to_string(),
@@ -164,8 +169,9 @@ pub fn evaluate_oracle(
         return OracleEvaluation {
             status: TestStatus::Inconclusive,
             claim: OracleClaim::ActionExecuted,
-            actual_outcome: "Komut çalıştı ancak beklenen kullanıcı sonucu bağımsız olarak doğrulanmadı"
-                .to_string(),
+            actual_outcome:
+                "Komut çalıştı ancak beklenen kullanıcı sonucu bağımsız olarak doğrulanmadı"
+                    .to_string(),
             failures,
             unverified_notes,
         };

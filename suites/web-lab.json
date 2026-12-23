@@ -1,0 +1,53 @@
+{
+  "name": "web-lab-control-and-bugs",
+  "base_url": "http://127.0.0.1:0",
+  "cases": [
+    {
+      "id": "WL-01",
+      "title": "Kontrol uygulaması: not ekleme ve yenileme sonrası kalıcılık",
+      "forbid_page_errors": true,
+      "forbid_failed_requests": true,
+      "steps": [
+        { "action": "goto", "url": "/" },
+        { "action": "fill", "selector": "#note-input", "value": "eminqa-not" },
+        { "action": "click", "selector": "#save-note" },
+        { "action": "assert_text", "selector": "#saved-list", "contains": "eminqa-not" },
+        { "action": "reload" },
+        { "action": "assert_text", "selector": "#saved-list", "contains": "eminqa-not" },
+        { "action": "viewport", "width": 390, "height": 844 },
+        { "action": "assert_no_overflow" }
+      ]
+    },
+    {
+      "id": "WL-02",
+      "title": "Sahte kayıt formu: yenileme sonrası veri kalıcılığı kontrolü",
+      "steps": [
+        { "action": "goto", "url": "/fake-save" },
+        { "action": "fill", "selector": "#name-input", "value": "test-user" },
+        { "action": "click", "selector": "#fake-save-btn" },
+        { "action": "reload" },
+        { "action": "assert_text", "selector": "#persisted", "contains": "test-user" }
+      ]
+    },
+    {
+      "id": "WL-03",
+      "title": "Yanlış hesaplama tespiti (2 + 2 = 4)",
+      "steps": [
+        { "action": "goto", "url": "/wrong-math" },
+        { "action": "fill", "selector": "#a", "value": "2" },
+        { "action": "fill", "selector": "#b", "value": "2" },
+        { "action": "click", "selector": "#calc-btn" },
+        { "action": "assert_text", "selector": "#calc-result", "contains": "4" }
+      ]
+    },
+    {
+      "id": "WL-04",
+      "title": "Çift gönderim hatası (1 tıklama = 1 sipariş)",
+      "steps": [
+        { "action": "goto", "url": "/double-submit" },
+        { "action": "click", "selector": "#buy-btn" },
+        { "action": "assert_text", "selector": "#orders", "contains": "1" }
+      ]
+    }
+  ]
+}

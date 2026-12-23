@@ -135,6 +135,8 @@ pub struct CaseResult {
     pub actual_outcome: String,
     pub exit_code: Option<i32>,
     pub timed_out: bool,
+    #[serde(default)]
+    pub output_truncated: bool,
     pub duration_ms: u128,
     pub action_steps: Vec<String>,
     pub failures: Vec<String>,
@@ -166,6 +168,10 @@ pub struct RunReport {
     pub tools_used: Vec<String>,
     pub isolation_note: String,
     pub total_cases: usize,
+    #[serde(default)]
+    pub total_duration_ms: u128,
+    #[serde(default)]
+    pub captured_output_bytes: usize,
     pub counts: BTreeMap<String, usize>,
     pub cases: Vec<CaseResult>,
     pub release_decision: ReleaseDecision,

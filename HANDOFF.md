@@ -3,42 +3,40 @@
 Son güncelleme: 2026-12-23
 
 ## Tamamlanan İşler
-- **Faz 0:** Araştırma (`RESEARCH.md`), mimari (`ARCHITECTURE.md`), tehdit modeli (`THREAT_MODEL.md`), güvenlik politikası (`SECURITY.md`), ADR (`DECISIONS.md`), bağımlılık ve lisans listesi (`DEPENDENCIES.md`, `LICENSE`), EminHub sözleşme taslağı (`docs/EMINHUB_CONTRACT.md`).
-- **Faz 1:** Bağımsız Rust çekirdeği ve CLI (`target/release/eminqa.exe`, 2.8 MB):
-  - `discover`: salt okunur proje keşfi, hassas dosya atlama, SHA-256 parmak izi, desteklenmeyen proje için dürüst `UNSUPPORTED` (exit 2).
-  - `run`: LLM gerektirmeyen deterministik test çalıştırma, zaman aşımı, 1 MiB çıktı sınırı, bağımsız oracle.
-  - `verify`: `manifest.json` + `integrity.sha256` + izinsiz ekstra dosya tespiti.
-  - `gate`: kanıt bütünlüğü ve yayın kapısı kararı (`Approved` / `Blocked` / `NeedsHumanReview`).
-  - `memory` / `status` / `doctor`.
-- **Öz-doğrulama örnekleri:** `fixtures/good-calc`, `fixtures/buggy-calc`, `fixtures/unsupported-unknown` gerçek `eminqa.exe` çalıştırmasıyla doğrulandı (ayrıntılar `VALIDATION.md`).
+- **Faz 0:** Araştırma, mimari, tehdit modeli, güvenlik politikası, ADR-001..007, EminHub sözleşme taslağı.
+- **Faz 1 & Faz 1.1 (Güvenilirlik/Güvenlik Denetimi):**
+  - Bağımsız Rust çekirdeği: [target/release/eminqa.exe](file:///c:/Users/User/Desktop/EminQA/target/release/eminqa.exe) (`2.9 MB`).
+  - Düzeltilen denetim bulguları: Windows reparse point/junction kontrolü (`src/security.rs`), çakışmasız `unique_id`, zaman aşımında süreç ağacı temizleme (`taskkill /T /F`), `--untrusted` reddi (OS sandbox yokken `BLOCKED`), `run.in_progress` çökme işaretçisi, 1 MiB çıktı kesilmesi uyarısı, `gate` tutarlılık kontrolleri, `rustfmt` kurulumu, `doctor` düzeltmeleri.
+- **Faz 2 (Gerçek Tarayıcı Motoru & Hata Laboratuvarı):**
+  - `adapters/web/eminqa-web.mjs` (`playwright-core` + sistem Chrome `159`, sıfır LLM, ek tarayıcı indirmesi yok).
+  - `src/web.rs` (`eminqa web-explore` ve `eminqa web-run` komutları, SHA-256 kanıt manifesti + ekran görüntüsü dahil).
+  - `fixtures/web-lab/server.js` (kontrol sayfası + 9 bilerek hatalı sayfa) ve `suites/web-lab.json`.
+  - v2 otonom keşifte **8 gerçek bulgu**, kontrol sayfasında **0 yanlış alarm** (`11.67 sn`).
+  - Senaryo testlerinde `WL-01 PASS`, `WL-02/03/04 FAIL` (`4.08 sn`).
 
 ## Yarım Kalan İşler / Açık Kısıtlar
-- Web (Playwright), Windows masaüstü (FlaUI/UIA), oyun adaptörleri (Faz 7), MCP sunucusu (Faz 8) ve Türkçe GUI (Faz 10) henüz uygulanmadı.
-- OS düzeyinde tam sandbox (AppContainer / Windows Job Object) Faz 11'e bırakıldı.
-- `rustfmt` aktif `stable-x86_64-pc-windows-gnu` araç zincirinde kurulu değil.
+- OS düzeyinde gerçek güvenlik sandbox'ı (AppContainer/VM) henüz yok (`--untrusted` bu yüzden `BLOCKED` döner).
+- Otonom DOM keşfi anlamsal hataları (`/fake-save`, `/wrong-math`, `/double-submit`) tek başına yakalayamaz; senaryo/oracle modu gerekir.
+- Faz 3 (Windows masaüstü UIA/FlaUI), Faz 4 (kör değerlendirme + `cargo-mutants`), Faz 5–11 henüz uygulanmadı.
 - EminHub canlı entegrasyonu doğrulanmadı (EminHub deposuna dokunulmadı).
 
 ## Son Başarılı Doğrulama
+- `cargo fmt` → exit `0`
 - `cargo clippy --all-targets -- -D warnings` → exit `0`
-- `cargo test` → `5 passed; 0 failed` (0.01s)
-- `cargo build --release` → exit `0` (11.66s, 2.8 MB)
-- `eminqa run` (`good-calc`) → `Approved` (exit `0`, 8/8 artifact verified)
-- `eminqa run` (`buggy-calc`) → `Blocked` (exit `1`, 3 `Fail` + 1 `Inconclusive`, 10/10 artifact verified)
-- `eminqa discover` (`unsupported-unknown`) → `Unsupported` (exit `2`)
+- `cargo test` → `8 passed; 0 failed` (`0.06s`)
+- `cargo build --release` → exit `0` (`5.20s`, `2.9 MB`)
+- `eminqa web-explore` (v2) → `8` gerçek bulgu, `0` kontrol sayfası yanlış alarmı (`Blocked`, exit `1`)
+- `eminqa web-run` (`suites/web-lab.json`) → `WL-01 PASS`, `WL-02/03/04 FAIL`, `7/7` kanıt doğrulandı (`Blocked`, exit `1`)
 
 ## Sonraki Somut Görev
-**T-006 (Faz 2):** Node.js v24.19.0 + mevcut Chrome kullanarak Playwright tabanlı gerçek web E2E test adaptörünü oluşturmak, küçük bir hatalı/doğru yerel web uygulaması örneği ekleyip ekran görüntüsü kanıtı toplamayı doğrulamak.
+**T-007 (Faz 3):** Windows masaüstü uygulamaları için UI Automation / FlaUI adaptörünü değerlendirmek ve gerçek bir masaüstü kontrol/hatalı uygulama üzerinde doğrulamak (veya **T-008**: `cargo-mutants` + kör değerlendirme seti).
 
 ## Çalıştırılacak Komutlar
 ```powershell
+cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 cargo build --release
 .\target\release\eminqa.exe doctor
 .\target\release\eminqa.exe status
 ```
-
-## Ortam Bilgisi
-- Windows 11 x64, i5-12400F, 31.8 GB RAM, RTX 4060 8 GB
-- Rust `1.100.0` (`stable-x86_64-pc-windows-gnu`), Node `v24.19.0`, npm `11.17.0`, Chrome mevcut.
-- Python ve Playwright kurulu değil.
