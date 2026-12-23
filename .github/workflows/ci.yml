@@ -47,12 +47,9 @@ jobs:
       - name: Install and smoke-test packaged CLI
         shell: pwsh
         run: |
-          $installRoot = Join-Path $env:RUNNER_TEMP 'eminqa-package-smoke'
+          $installRoot = Join-Path $env:LOCALAPPDATA 'Programs\EminQA'
           $installer = Resolve-Path '.\dist\EminQA-Setup-0.1.0-x64.exe'
-          # The installer declares InstallDirRegKey; seed that supported user-scope override.
-          New-Item -ItemType Directory -Path $installRoot -Force | Out-Null
-          New-Item -Path 'HKCU:\Software\EminQA' -Force | Out-Null
-          New-ItemProperty -Path 'HKCU:\Software\EminQA' -Name 'InstallDir' -Value $installRoot -PropertyType String -Force | Out-Null
+          # Exercise the product's real per-user default path on a fresh hosted runner.
           & $installer.Path /S
           if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'eminqa.exe'))) { throw 'Installer did not place eminqa.exe in the requested install directory' }
           if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'adapters\desktop\discover.ps1'))) { throw 'Installed UIA discovery adapter is missing' }
