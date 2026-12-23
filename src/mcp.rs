@@ -4,15 +4,36 @@ use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
 
+const MAX_RPC_LINE_BYTES: usize = 1024 * 1024; // 1 MiB
+
 /// Runs a minimal, zero-dependency, read-only/bounded stdio JSON-RPC 2.0 MCP server.
-/// SECURITY: Does NOT expose arbitrary command execution.
+/// SECURITY: Does NOT expose arbitrary command execution and caps incoming line size.
 pub fn serve_stdio() -> Result<(), String> {
     let stdin = io::stdin();
     let stdout = io::stdout();
     let mut out = stdout.lock();
+    let mut reader = stdin.lock();
+    let mut buf = Vec::new();
 
-    for line in stdin.lock().lines() {
-        let line = line.map_err(|e| format!("MCP stdin okunamadı: {e}"))?;
+    loop {
+        buf.clear();
+        let n = reader
+            .read_until(b'\n', &mut buf)
+            .map_err(|e| format!("MCP stdin okunamadı: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        if buf.len() > MAX_RPC_LINE_BYTES {
+            let err = json!({
+                "jsonrpc": "2.0",
+                "id": Value::Null,
+                "error": { "code": -32600, "message": "Request too large (max 1 MiB)" }
+            });
+            writeln!(out, "{err}").map_err(|e| e.to_string())?;
+            out.flush().map_err(|e| e.to_string())?;
+            continue;
+        }
+        let line = String::from_utf8_lossy(&buf);
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -94,6 +115,15 @@ fn tools_list() -> Value {
                 }
             },
             {
+                "name": "test_plan",
+                "description": "Proje yapısına göre önerilen deterministik test planını üretir (komut çalıştırmaz).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": { "path": { "type": "string" } },
+                    "required": ["path"]
+                }
+            },
+            {
                 "name": "evidence_verify",
                 "description": "Kanıt klasörünün SHA-256 manifest bütünlüğünü doğrular.",
                 "inputSchema": {
@@ -163,6 +193,20 @@ fn call_tool(params: &Value) -> Result<Value, String> {
             let p = req_str(&args, "path")?;
             let res = discover::discover_project(Path::new(&p))?;
             serde_json::to_value(res).map_err(|e| e.to_string())?
+        }
+        "test_plan" => {
+            let p = req_str(&args, "path")?;
+            let disc = discover::discover_project(Path::new(&p))?;
+            json!({
+                "category": disc.category,
+                "label_tr": disc.label_tr,
+                "support_status": disc.support_status,
+                "recommended_steps": disc.supported_now,
+                "planned_adapters": disc.planned_capabilities,
+                "missing_dependencies": disc.missing_dependencies,
+                "requires_human_approval_to_run": true,
+                "honest_note": disc.honest_summary_tr
+            })
         }
         "evidence_verify" => {
             let p = req_str(&args, "run_dir")?;

@@ -29,6 +29,13 @@ Bu depo **EminQA** projesidir: farklı yazılım projelerini gerçek kullanıcı
 
 Aynı çalışma alanında iki geliştirici ajan aynı anda yazamaz. İşe başlamadan önce `git status` kontrol et; bitirmeden önce `HANDOFF.md` dosyasını güncelle.
 
+## Kalıcı Otonom Çalışma ve Yayın Kuralı (V1.4)
+
+- GitHub deposu (`https://github.com/eminWLP/EMINQA`, dal: `main`) ilk kez kullanıcı onayıyla yayınlanmıştır.
+- Güvenli, kapsam dahilindeki ve doğrulanmış EminQA değişiklikleri force push olmadan anlamlı commit'lerle `origin main`'e gönderilebilir.
+- Gizli anahtar, kişisel veri, ham kullanıcı ekran görüntüleri ve yıkıcı işlemler bu onayın dışındadır.
+- Her faz sonunda `HANDOFF.md`, `TASKS.md`, `VALIDATION.md` ve `DECISIONS.md` güncel tutulur.
+
 ## Doğrulama Komutları
 
 ```powershell
