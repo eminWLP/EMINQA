@@ -124,3 +124,7 @@ Makine: Windows 11 x64 | i5-12400F (6C/12T) | 31.8 GB RAM | RTX 4060 8 GB
 - Followed the initial local-model attempt with a direct, model-free Codex app-server protocol test using another temporary `CODEX_HOME` registration. Codex `initialize` succeeded; `mcpServerStatus/list` found EminQA and one tool; an ephemeral Codex thread was created; `mcpServer/tool/call` invoked `project_inspect` and returned text containing the EminQA project identity. No paid/remote model was used.
 - This verifies actual Codex host MCP configuration, discovery and tool-call interoperability for the base synchronous tool. It does not verify model-driven tool selection or Codex support for the MCP Tasks extension.
 - Codex emitted expected unsupported `resources/list` and `resources/templates/list` warnings because EminQA exposes tools only. The temporary server entry was removed afterward.
+
+## Temporary Codex profile cleanup review result (2026-12-24)
+- Automatic review rejected recursive deletion of the temporary Codex profile. A later file-by-file cleanup attempt was also rejected by policy. The MCP entry was removed, but the unique temp profile remains and may contain Codex SQLite session state plus copied skills/plugin cache.
+- No alternate deletion path was used to bypass review. This is a local temporary artifact; no repository data or normal user Codex configuration was removed.

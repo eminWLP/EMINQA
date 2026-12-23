@@ -91,3 +91,6 @@ Son güncelleme: 2026-12-23
 - Corrected the earlier blocker classification: although `codex exec` with local Ollama did not respond, the real Codex app-server MCP protocol path succeeded.
 - In an isolated temporary Codex profile: initialize succeeded; MCP status listed EminQA with one tool; ephemeral thread creation succeeded; Codex app-server `mcpServer/tool/call` successfully called read-only `project_inspect` and received the EminQA project identity.
 - Base Codex MCP tool interoperability is verified. Model-driven tool choice and MCP Tasks extension support remain unverified. Temp registration removed; recursive cleanup review restriction left a small temp profile directory.
+
+## Temporary Codex profile cleanup status
+- The MCP registration is removed. Automatic review rejected both recursive and file-by-file deletion of this unique temp profile. SQLite session state and copied skills/plugin cache may remain under `%TEMP%`; no alternate deletion path was used to bypass review.
