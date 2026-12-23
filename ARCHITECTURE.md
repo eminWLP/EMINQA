@@ -43,7 +43,7 @@ flowchart TD
 | Regresyon | `src/regression.rs` | FAIL promote çekirdeği var; tam geliştirici döngüsü yok |
 | EminHub sözleşme istemcisi | `docs/EMINHUB_CONTRACT.md` | Sözleşme taslağı, canlı entegrasyon doğrulanmadı |
 | Türkçe kullanıcı arayüzü | `src/gui.rs` | Düşük kaynaklı yerel Win32 GUI: proje inceleme, açık güven checkbox'lı test başlatma ve test paketi/hedef/kanıt klasörü seçicileri; görsel/erişilebilirlik cilası açık |
-| Windows paketleme | `packaging/windows/` | NSIS kullanıcı-scope paketi ve CI kurulum smoke akışı eklendi; CI smoke testi ürünün gerçek kullanıcı varsayılanı olan `$LOCALAPPDATA\Programs\EminQA` yolunu kullanıyor |
+| Windows paketleme | `packaging/windows/` | NSIS kullanıcı-scope paketi CI'da derleniyor; kurulum smoke testi dosya bulamadı, son akış NSIS logu ve süreç çıkış kodunu topluyor |
 
 ### Planlanan evrensel test bileşenlerinin mevcut karşılığı
 

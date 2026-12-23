@@ -50,8 +50,13 @@ jobs:
           $installRoot = Join-Path $env:LOCALAPPDATA 'Programs\EminQA'
           $installer = Resolve-Path '.\dist\EminQA-Setup-0.1.0-x64.exe'
           # Exercise the product's real per-user default path on a fresh hosted runner.
-          & $installer.Path /S
-          if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'eminqa.exe'))) { throw 'Installer did not place eminqa.exe in the requested install directory' }
+          $installLog = Join-Path $env:RUNNER_TEMP 'eminqa-install.log'
+          $installProcess = Start-Process -FilePath $installer.Path -ArgumentList @('/S', "/LOG=$installLog") -Wait -PassThru
+          if ($installProcess.ExitCode -ne 0) { throw "Installer exited with code $($installProcess.ExitCode)" }
+          if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'eminqa.exe'))) {
+            $logText = if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog -Raw } else { 'NSIS log not created' }
+            throw "Installer did not place eminqa.exe in the default install directory. NSIS log: $logText"
+          }
           if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'adapters\desktop\discover.ps1'))) { throw 'Installed UIA discovery adapter is missing' }
           if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'adapters\desktop\eminqa-uia.ps1'))) { throw 'Installed UIA test adapter is missing' }
           & (Join-Path $installRoot 'eminqa.exe') doctor
