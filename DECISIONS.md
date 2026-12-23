@@ -31,3 +31,7 @@
 ## ADR-008: Faz 3 Windows Masaüstü Adaptörü İçin Yerleşik `System.Windows.Automation`
 - **Karar:** FlaUI (.NET SDK gerektirdi, bu makinede `dotnet` yüklenemiyor) ve `pywinauto` (Python kurulu değil) yerine Windows 11'de yerleşik Microsoft `System.Windows.Automation` (UIA) PowerShell adaptörü (`adapters/desktop/eminqa-uia.ps1`) + Rust orkestratörü (`src/desktop.rs`) seçildi.
 - **Gerekçe:** 0 ek bağımlılık, 0 indirme, 0 TL maliyet, kullanıcının aktif fare imlecini ele geçirmeden `InvokePattern` / `ValuePattern` ile gerçek native pencere testi.
+
+## ADR-009: Web kalıcılık sondasında dile bağımsız kanıt
+- **Karar:** Metamorfik kayıt sondası başarı metni aramaz. Sentetik değeri gönderir; işlem sonrası DOM'da (form dışı görünür içerik) ve local/session storage'da gözler, yenilemeden sonra aynı kanıt yüzeylerini kontrol eder. Gözlem yetersizse `INCONCLUSIVE`, işlem sonrası veri gözlenip yenilemeden sonra kaybolursa `FAIL`, yenilemeden sonra bulunursa `PASS` üretir.
+- **Gerekçe:** Dil/arayüz kopyası başarı kanıtı değildir. Form alanında hâlâ duran sentetik değer de kaydedilmiş veri sayılmaz. Tarayıcı içi depolar ve sayfa içeriği bağımsız gözlem yüzeyleridir; sunucu tarafı depolama veya görünmeyen iş kuralları bu sonda ile kanıtlanamaz.

@@ -22,3 +22,9 @@ Son güncelleme: 2026-12-23
 - EminHub canlı entegrasyonu doğrulanmadı (EminHub deposuna dokunulmadı).
 - MCP rapor okuma girdileri 4 MiB ile sınırlıdır; `bug_reproduce` komutu yalnızca bilgi olarak döndürülür, yürütülmez.
 - `cargo-mutants` bulunmadığından mutasyon testi henüz çalıştırılmadı.
+
+## Current session — Metamorphic persistence oracle
+- Reworked `adapters/web/eminqa-web.mjs` to avoid language-specific success text. Each probe reports `PASS`, `FAIL`, or `INCONCLUSIVE` with DOM/localStorage/sessionStorage evidence before and after reload; input text alone never counts as acceptance evidence.
+- Real local Web Bug Lab run: control `/` PASS, `/fake-save` FAIL with `fake_save_not_persisted`; 10 pages, 9 findings. Independent temporary UI variants: English localStorage form PASS; Japanese textarea form with translated toast and no persistence INCONCLUSIVE.
+- Validation commands passed: `cargo fmt --check`, `cargo test` 13/13, `cargo clippy --all-targets -- -D warnings`, `cargo run -- doctor`. `cargo-mutants` is not installed. Detailed evidence and limitations are in `VALIDATION.md`.
+- Next: commit this bounded fix and docs; then continue T-008b blind benchmark/mutation work. The current oracle does not prove server-side persistence, IndexedDB/cookie semantics, or business correctness; insufficient evidence stays INCONCLUSIVE.

@@ -100,6 +100,7 @@ async function runExplore(opts) {
   let controlsTotal = 0;
   let controlsExercised = 0;
   const findings = [];
+  const persistenceProbes = [];
   const pages = [];
   const startedAt = new Date().toISOString();
   const t0 = Date.now();
@@ -298,9 +299,8 @@ async function runExplore(opts) {
         }
       }
 
-      // Metamorphic reload-persistence probe (zero-LLM):
-      // On pages with a text input and a button, enter a synthetic marker, click the first button,
-      // and if the UI indicates success/change, reload and verify whether the marker persisted.
+      // Metamorphic reload-persistence probe (zero-LLM). Judge observable data effects,
+      // not translated success copy: DOM and browser storage before and after reload.
       if (hasEmptyTextInput && domInfo.buttons.length > 0 && pageErrors.length === 0) {
         const marker = `eminqa_probe_${slug}`;
         const filled = await page.evaluate((m) => {
@@ -313,32 +313,31 @@ async function runExplore(opts) {
         }, marker);
         if (filled) {
           replayTrace.push({ action: 'probe_fill', url, marker });
-          const preStorage = await page.evaluate(() => JSON.stringify(localStorage));
-          await page.locator('button').first().click({ timeout: 1500 }).catch(() => {});
+          const beforeStorage = await page.evaluate(() => ({ local: JSON.stringify(localStorage), session: JSON.stringify(sessionStorage) }));
+          let clickSucceeded = true;
+          await page.locator('button').first().click({ timeout: 1500 }).catch(() => { clickSucceeded = false; });
           await page.waitForTimeout(150);
-          const postText = await page.evaluate(() => (document.body.innerText || '').toLowerCase());
-          const postStorage = await page.evaluate(() => JSON.stringify(localStorage));
-          const claimedSave =
-            postText.includes('kaydedildi') ||
-            postText.includes('başarılı') ||
-            postText.includes('saved') ||
-            postText.includes('success');
-          if (claimedSave || postStorage !== preStorage) {
-            await page.reload({ waitUntil: 'networkidle', timeout: 10000 }).catch(() => {});
-            await page.waitForTimeout(150);
-            const afterReloadText = await page.evaluate(() => document.body.innerText || '');
-            const afterReloadStorage = await page.evaluate(() => JSON.stringify(localStorage));
-            const persisted = afterReloadText.includes(marker) || afterReloadStorage.includes(marker);
-            replayTrace.push({ action: 'probe_reload_check', url, claimedSave, persisted });
-            if (claimedSave && !persisted) {
-              findings.push({
-                kind: 'fake_save_not_persisted',
-                severity: 'high',
-                url,
-                detail: `Form başarı/kayıt mesajı gösterdi ancak sayfa yenilendikten sonra girilen veri ("${marker}") kalıcı olmadı.`,
-                screenshot: screenshotDesktop,
-              });
-            }
+          const afterAction = await page.evaluate((m) => ({
+            dom: document.body.innerText?.includes(m) ?? false,
+            local: JSON.stringify(localStorage), session: JSON.stringify(sessionStorage),
+          }), marker);
+          const storageChanged = afterAction.local !== beforeStorage.local || afterAction.session !== beforeStorage.session;
+          const observableAcceptance = afterAction.dom || storageChanged;
+          let reloadSucceeded = true;
+          await page.reload({ waitUntil: 'networkidle', timeout: 10000 }).catch(() => { reloadSucceeded = false; });
+          await page.waitForTimeout(150);
+          const afterReload = await page.evaluate((m) => ({
+            dom: (document.body.innerText?.includes(m) ?? false) || Array.from(document.querySelectorAll('input,textarea')).some((el) => el.value === m),
+            local: JSON.stringify(localStorage), session: JSON.stringify(sessionStorage),
+          }), marker);
+          const persisted = reloadSucceeded && (afterReload.dom || afterReload.local.includes(marker) || afterReload.session.includes(marker));
+          const status = !reloadSucceeded ? 'INCONCLUSIVE' : persisted ? 'PASS' : observableAcceptance ? 'FAIL' : 'INCONCLUSIVE';
+          persistenceProbes.push({ url, status, marker, clickSucceeded, reloadSucceeded, evidence: { markerObservedAfterAction: afterAction.dom, storageChanged, markerObservedAfterReload: afterReload.dom, markerInLocalStorage: afterReload.local.includes(marker), markerInSessionStorage: afterReload.session.includes(marker) } });
+          replayTrace.push({ action: 'probe_reload_check', url, status, clickSucceeded, reloadSucceeded, storageChanged, persisted });
+          if (status === 'FAIL') {
+            findings.push({ kind: 'fake_save_not_persisted', severity: 'high', url,
+              detail: `İşlemden sonra veri DOM veya depolamada gözlendi, ancak yenileme sonrasında hiçbir kontrol edilen kalıcılık yüzeyinde bulunamadı ("${marker}").`,
+              screenshot: screenshotDesktop });
           }
         }
       }
@@ -419,6 +418,7 @@ async function runExplore(opts) {
     replay_trace: replayTrace,
     findings_count: findings.length,
     findings,
+    persistence_probes: persistenceProbes,
     pages,
   };
 
