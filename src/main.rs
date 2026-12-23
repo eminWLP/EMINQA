@@ -3,6 +3,7 @@ mod desktop;
 mod discover;
 mod eval;
 mod evidence;
+mod gui;
 mod mcp;
 mod mcp_tasks;
 mod memory;
@@ -120,6 +121,8 @@ enum Commands {
     },
     /// Güvenli, salt-okunur ağırlıklı stdio JSON-RPC 2.0 MCP sunucusunu başlatır
     Mcp,
+    /// Yerel Windows EminQA arayüzünü açar
+    Gui,
     /// Bir çalıştırma raporunu ayrı bir cevap anahtarıyla puanlar (TP/FP/TN/FN/P/R/F1)
     Eval {
         #[arg(long)]
@@ -480,6 +483,7 @@ fn execute(cli: Cli) -> Result<ExitCode, String> {
             mcp::serve_stdio()?;
             Ok(ExitCode::SUCCESS)
         }
+        Commands::Gui => gui::run(),
         Commands::Eval { report, answer_key } => {
             let metrics = eval::evaluate_against_key(&report, &answer_key)?;
             let text = serde_json::to_string_pretty(&metrics)

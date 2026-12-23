@@ -96,7 +96,7 @@
       "title": "Turkish GUI, install/update/uninstall, release integrity and licensing",
       "status": "in_progress",
       "acceptance": "Clean install and release package checks on Windows without paid signing dependency.",
-      "notes": "User-scope NSIS script and CI install/uninstall smoke are in progress; first CI exposed compiler path detection failure after successful NSIS installation. Wrapper now checks the installed NSIS directory; rerun pending."
+      "notes": "User-scope NSIS script includes the GUI and UIA adapters. CI now built the installer successfully; smoke step then misread an unset GUI-installer LASTEXITCODE. Workflow now checks installed files and the CLI doctor's code. Native GUI opened and its default blocked workflow was verified; final CI rerun pending."
     }
   ]
 }

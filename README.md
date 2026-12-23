@@ -42,6 +42,9 @@ npm install --no-audit --no-fund
 # AppContainer deneme yolu (güvenlik kabul kilidi kapalı; hedef komutları BLOCKED)
 eminqa run --suite <paket.json> --target <proje> --appcontainer
 
+# Yerel Windows grafik arayüzü
+eminqa gui
+
 # Gerçek Chrome/Playwright web keşfi (sıfır-LLM) ve senaryo testi
 .\target\release\eminqa.exe web-explore --url http://127.0.0.1:PORT --max-pages 15
 .\target\release\eminqa.exe web-run --scenario suites\web-lab.json --base-url http://127.0.0.1:PORT

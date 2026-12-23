@@ -30,8 +30,8 @@ VIAddVersionKey "FileVersion" "${EMINQA_VERSION}"
 !include "MUI2.nsh"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\eminqa.exe"
-!define MUI_FINISHPAGE_RUN_PARAMETERS "doctor"
-!define MUI_FINISHPAGE_RUN_TEXT "Kurulumdan sonra yerel tanılamayı çalıştır"
+!define MUI_FINISHPAGE_RUN_PARAMETERS "gui"
+!define MUI_FINISHPAGE_RUN_TEXT "Kurulumdan sonra EminQA arayüzünü aç"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${REPO_DIR}\LICENSE"
 !insertmacro MUI_PAGE_DIRECTORY
@@ -50,15 +50,18 @@ Section "EminQA" SEC_MAIN
   SetOutPath "$INSTDIR\adapters\desktop"
   File "${REPO_DIR}\adapters\desktop\eminqa-uia.ps1"
   File "${REPO_DIR}\adapters\desktop\discover.ps1"
+  SetOutPath "$INSTDIR"
   WriteRegStr HKCU "Software\EminQA" "InstallDir" "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\EminQA"
+  CreateShortcut "$SMPROGRAMS\EminQA\EminQA.lnk" "$INSTDIR\eminqa.exe" "gui"
   CreateShortcut "$SMPROGRAMS\EminQA\Tanılama.lnk" "$INSTDIR\eminqa.exe" "doctor"
   CreateShortcut "$SMPROGRAMS\EminQA\README.lnk" "$INSTDIR\README.md"
   CreateShortcut "$SMPROGRAMS\EminQA\Kaldır.lnk" "$INSTDIR\Uninstall.exe"
 SectionEnd
 
 Section "Uninstall"
+  Delete "$SMPROGRAMS\EminQA\EminQA.lnk"
   Delete "$SMPROGRAMS\EminQA\Tanılama.lnk"
   Delete "$SMPROGRAMS\EminQA\README.lnk"
   Delete "$SMPROGRAMS\EminQA\Kaldır.lnk"

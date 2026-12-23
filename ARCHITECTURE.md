@@ -9,8 +9,8 @@ EminQA ayrı bir süreç, ayrı bir depo ve EminHub'dan tamamen bağımsız bir 
 ```mermaid
 flowchart TD
     CLI["CLI (eminqa)"] --> CORE["Core Orchestration"]
-    MCP["MCP Server (Faz 8 - Planlandı)"] --> CORE
-    GUI["Opsiyonel Arayüz (Faz 10 - Planlandı)"] --> CORE
+    MCP["MCP Server"] --> CORE
+    GUI["Windows GUI (Planlandı)"] --> CORE
 
     CORE --> DISC["Project Discovery (src/discover.rs)"]
     CORE --> SEC["Security Policy (src/security.rs)"]
@@ -23,7 +23,7 @@ flowchart TD
     EVI --> GATE
 ```
 
-## Mevcut Uygulama Durumu (2026-12-23 kaynak denetimi)
+## Mevcut Uygulama Durumu (2026-12-24 kaynak denetimi)
 
 | Katman | Dosya | Durum |
 |--------|-------|-------|
@@ -36,13 +36,14 @@ flowchart TD
 | Kalıcı görev ve hata hafızası | `src/memory.rs` | Uygulandı |
 | CLI (`eminqa`) & release gate | `src/main.rs` | Uygulandı; blok/unsupported kapısı var |
 | Playwright web adaptörü | `adapters/web/eminqa-web.mjs`, `src/web.rs` | Keşif, senaryo ve state graph/replay var; oracle bazı formlarda dürüstçe `INCONCLUSIVE` |
-| Windows masaüstü UIA adaptörü | `adapters/desktop/eminqa-uia.ps1`, `src/desktop.rs` | Uygulandı; otonom desktop world model yok |
+| Windows masaüstü UIA adaptörü | `adapters/desktop/eminqa-uia.ps1`, `adapters/desktop/discover.ps1`, `src/desktop.rs` | Senaryo eylemleri ve açık PID'de sınırlı salt-okunur UIA keşfi var; otonom desktop world model yok |
 | Oyun adaptör sözleşmesi | `docs/GAME_ADAPTER_CONTRACT.md` | Sözleşme hazır; gerçek oyun ajanı yok |
 | MCP sunucusu/task lifecycle | `src/mcp.rs`, `src/mcp_tasks.rs` | 2026-07-28 `server/discover`, per-request task opt-in, durable read-only `project_inspect` task, get/cancel; test execution tasks and tasks/update yok |
 | Değerlendirme/mutasyon | `src/eval.rs` | TP/FP/TN/FN ve metrikler var; bağımsız kör benchmark yok |
 | Regresyon | `src/regression.rs` | FAIL promote çekirdeği var; tam geliştirici döngüsü yok |
 | EminHub sözleşme istemcisi | `docs/EMINHUB_CONTRACT.md` | Sözleşme taslağı, canlı entegrasyon doğrulanmadı |
-| Türkçe kullanıcı arayüzü ve paketleme | — | Planlanmadı/uygulanmadı |
+| Türkçe kullanıcı arayüzü | `src/gui.rs` | Düşük kaynaklı yerel Win32 GUI: proje inceleme ve açık güven checkbox'lı test başlatma; dosya seçiciler/ürün cilası henüz yok |
+| Windows paketleme | `packaging/windows/` | NSIS kullanıcı-scope paketi ve CI kurulum smoke akışı eklendi; gerçek paket CI çalışması bekleniyor |
 
 ### Planlanan evrensel test bileşenlerinin mevcut karşılığı
 
@@ -56,7 +57,7 @@ flowchart TD
 | Experience | Hata memory ve regression promote çekirdeği; strateji öğrenme/mahremiyet ayrımı sınırlı |
 | Evidence | Artifact/hash manifest ve raporlar; hassas içerik redaksiyonu kapsamı tamamlanmadı |
 | Orchestration | CLI ve senkron MCP; kurtarılabilir uzun task lifecycle yok |
-| Security policy | Fail-closed CLI ve dosya sınırları; gerçek OS sandbox henüz yok |
+| Security policy | Fail-closed CLI ve dosya sınırları; AppContainer kodu eklendi fakat güvenlik kabul kilidi kapalı ve gerçek negatif testler eksik |
 | Release gate | Kanıtlı PASS koşulu ve bloklayıcı sonuçlar; ürün kabulü için yeterli değil |
 
 ## Ücretsiz Yazılım vs Ücretsiz Yapay Zekâ Çıkarımı

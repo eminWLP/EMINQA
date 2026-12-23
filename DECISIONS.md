@@ -11,6 +11,10 @@
 ## ADR-2026-12-24 — Windows kurulum paketi
 - Ücretsiz yerel dağıtım için NSIS seçildi; kurulum yönetici istemez, `$LOCALAPPDATA\Programs\EminQA` altında kalır ve yalnızca kurduğu dosyaları kaldırır. CI paketi, kurulumu, doctor komutunu ve kaldırmayı sınar.
 
+## ADR-2026-12-24 — Windows GUI başlangıcı
+- İlk GUI için Windows'un yerleşik Win32 kontrolleri kullanıldı; WebView, GPU, daemon veya ek çalışma zamanı gerektirmez.
+- Güvenilen yerel çalıştırma kutusu varsayılan kapalıdır. UIA keşfi salt-okunur kalır; test yürütmesi güven kutusu işaretlenmedikçe `BLOCKED` verir. Bu ilk dikey dilimdir; dosya seçiciler ve görsel/erişilebilirlik iyileştirmeleri sonraki iştir.
+
 ## ADR-001: Faz 1 Bağımlılıkları ve Rust-First Yaklaşımı
 - **Karar:** `eminqa` tek bir Rust binary crate olarak `clap`, `serde`, `serde_json`, `sha2` ile geliştirilir.
 - **Gerekçe:** Windows GNU (`stable-x86_64-pc-windows-gnu`) ortamında C/OpenSSL bağımlılığı olmadan hızlı, taşınabilir, düşük bellekli ve tamamı MIT/Apache-2.0 lisanslı derleme sağlar.
