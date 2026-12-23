@@ -23,3 +23,7 @@
 ### Oracle evidence tightening
 - Changed storage is no longer sufficient: storage must contain the probe marker for submission evidence. Reloaded form-field content is recorded separately and cannot alone prove PASS.
 - Tested unrelated storage-only side effect and ambiguous translated notification as INCONCLUSIVE cases.
+### MCP Tasks slice
+- Added opt-in task creation for read-only `project_inspect`, persisted status/result/error, `tasks/get`, cooperative `tasks/cancel`, bounded state store, and restart-to-failed recovery.
+- CLI suite/web/desktop execution tasks remain disabled until trust authorization and process cancellation can be enforced. Real MCP host compatibility remains unverified.
+- Added an opt-in MCP Tasks slice for asynchronous, read-only project inspection and retrieval/cancellation.

@@ -82,3 +82,16 @@ Makine: Windows 11 x64 | i5-12400F (6C/12T) | 31.8 GB RAM | RTX 4060 8 GB
 - Latest 67-mutant run survivor (`precision + recall == 0` changed to product) is equivalent: precision/recall are nonnegative; when one is zero the F1 formula is zero either way, and when both are positive both guards calculate the formula. 65 caught, 1 equivalent, 1 unviable.
 - Final regression run after marker-specific storage fix: Web Bug Lab 10 pages, 8 findings; root probe PASS and `/fake-save` INCONCLUSIVE with no marker in DOM/storage and no structural submission evidence. Evidence: `evidence/v3-web-lab-final/web-report.json` (gitignored).
 - Final independent matrix after the same fix: 5 pages; persistent good forms PASS, transient marker form FAIL, generic Japanese output INCONCLUSIVE, unrelated storage-counter mutation INCONCLUSIVE. Evidence: `evidence/v3-matrix-storage/web-report.json` (gitignored).
+
+## MCP Tasks extension implementation slice (2026-12-23)
+- `server/discover` now advertises `io.modelcontextprotocol/tasks`. A `tools/call` for `project_inspect` returns a `resultType: task` handle only when the request declares the current protocol version and Tasks extension capability. Legacy/non-opted-in clients receive synchronous results.
+- Added `tasks/get` and `tasks/cancel`; completed task results include the original tool content. Cancellation is cooperative and may race with completion; it does not kill an in-progress filesystem scan. `input_required` / `tasks/update` is not implemented because this task requests no client input.
+- State is persisted outside the target project in `%LOCALAPPDATA%/EminQA/mcp-tasks` (Windows) or `EMINQA_STATE_DIR` / `XDG_STATE_HOME`; 8 MiB store cap, 100 task cap, 10 minute TTL. Worker tasks found in `working` on restart become `failed` with an explicit restart error.
+- Only read-only `project_inspect` can currently be asynchronous. CLI test suite, web exploration, desktop action and arbitrary command execution are not exposed as MCP tasks; trust and cancellation guarantees are not complete.
+- Negative/positive local protocol tests: explicit current capability required, unknown task error, `project_inspect` task create/get/cancel path, terminal wire results, restart conversion. `cargo test`: 18/18 passed; Clippy and Doctor passed.
+- No real Codex/ChatGPT host task-extension interoperability test has been run. Official sources: [Tasks extension](https://modelcontextprotocol.io/extensions/tasks/overview), [client support matrix](https://modelcontextprotocol.io/extensions/client-matrix), [versioned schema](https://github.com/modelcontextprotocol/ext-tasks/blob/main/schema/2026-07-28/schema.ts).
+
+## MCP task lifecycle verification update (2026-12-23)
+- Implemented official opt-in task handles for read-only `project_inspect`, durable task/result/error state, `tasks/get`, cooperative `tasks/cancel`, 10-minute TTL, 100-task cap, 8 MiB store cap, and restart-to-failed recovery. State is stored outside target projects under the user state directory.
+- Tests exercise request capability gating, task handle shapes, actual create/cancel/get over JSON-RPC handler, and worker restart recovery. `cargo test` now runs 18 tests; full results and limitations are above.
+- Tasks are not real Codex/ChatGPT host-verified. Test execution tasks, input updates, and mid-scan cancellation remain out of scope.

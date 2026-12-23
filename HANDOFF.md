@@ -50,3 +50,9 @@ Son güncelleme: 2026-12-23
 - Current matrix recheck: two durable forms PASS, transient-marker form FAIL, ambiguous Japanese notification INCONCLUSIVE, unrelated storage-only counter INCONCLUSIVE. Turkish Web Bug Lab fake-save remains INCONCLUSIVE.
 - T-008b current targeted result: 67 mutants, 65 caught, 1 equivalent, 1 unviable. Remaining benchmark requirement is independent blind evaluation.
 - Final same-code Web Bug Lab regression: 10 pages, 8 findings, root PASS, `/fake-save` INCONCLUSIVE. Independent 5-page matrix retains PASS/FAIL/INCONCLUSIVE and unrelated-storage INCONCLUSIVE. See `VALIDATION.md` for exact evidence paths and limitations.
+
+## MCP Tasks current handoff
+- Opt-in Tasks extension is now wired for the read-only `project_inspect` tool: task create handle, `tasks/get`, cooperative `tasks/cancel`, persisted terminal result/error, restart recovery to FAILED. Legacy tools remain synchronous and test execution is not exposed.
+- Task store is outside the target project, capped at 8 MiB / 100 records / 10 minute TTL. `tasks/update` and real host interoperability remain open. Cancellation can race with completion and does not stop the scan mid-flight.
+- Local tests passed: 18/18; Clippy, format and Doctor passed. See `VALIDATION.md`.
+- MCP Tasks step: opt-in read-only `project_inspect` task lifecycle was added and covered by request-level tests. Task state is bounded and restart-fails workers. No real host integration or test-execution task yet.

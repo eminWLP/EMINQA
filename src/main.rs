@@ -3,6 +3,7 @@ mod discover;
 mod eval;
 mod evidence;
 mod mcp;
+mod mcp_tasks;
 mod memory;
 mod model;
 mod oracle;

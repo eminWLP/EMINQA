@@ -27,5 +27,6 @@ Test edilen her proje, kaynak kod, web sayfası ve uygulama çıktısı **güven
 
 ## MCP görev ve capability sınırı
 
-- `server/discover` yalnızca uygulanan `tools` capability'sini ilan eder. Tasks extension ve görev başlatma yetkisi; kalıcı task store, cooperative cancel, restart recovery ve istemci capability negotiation gerçek testlerle eklenmeden ilan edilmemelidir.
+- `server/discover` yalnızca uygulanan `tools` capability'si ile Tasks extension'ı ilan eder. Tasks ancak istemci aynı protokol sürümünde extension'ı per-request açıkça ilan ederse etkinleşir; şu an asenkron yalnızca salt okunur `project_inspect` çalıştırabilir.
+- Task store `%LOCALAPPDATA%/EminQA/mcp-tasks` altındadır (veya `EMINQA_STATE_DIR` ile açıkça seçilir), 8 MiB/100 task sınırına tabidir. Restart sonrasında tamamlanmamış worker `failed` olur. Cancellation cooperative'dir; çalışan discovery taramasını anında durdurmaz. CLI test paketi veya web/desktop action task'ı çalıştırılmaz.
 - MCP tool açıklaması güvenlik mekanizması değildir. Gelecekteki test başlatma aracı ayrıca hedef türünü, trust politikasını, kaynak sınırını ve kullanıcı onayının nerede verildiğini doğrulamalıdır.

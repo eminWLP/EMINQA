@@ -1,4 +1,4 @@
-use crate::{discover, eval, evidence, memory, model, regression, security};
+use crate::{discover, eval, evidence, mcp_tasks, memory, model, regression, security};
 use serde_json::{Value, json};
 use std::fs;
 use std::io::{self, BufRead, Write};
@@ -93,7 +93,10 @@ pub fn handle_request(req: &Value) -> Option<Value> {
         "server/discover" => Ok(json!({
             "resultType": "complete",
             "supportedVersions": [CURRENT_PROTOCOL_VERSION],
-            "capabilities": { "tools": {} },
+            "capabilities": {
+                "tools": {},
+                "extensions": { "io.modelcontextprotocol/tasks": {} }
+            },
             "_meta": {
                 "io.modelcontextprotocol/serverInfo": {
                     "name": "eminqa-mcp",
@@ -101,6 +104,7 @@ pub fn handle_request(req: &Value) -> Option<Value> {
                 }
             },
             "instructions": "EminQA exposes bounded project inspection, evidence and regression tools. It never exposes arbitrary command execution.",
+            "ttlMs": 3600000,
             "cacheScope": "public"
         })),
         "initialize" => Ok(json!({
@@ -113,7 +117,11 @@ pub fn handle_request(req: &Value) -> Option<Value> {
             }
         })),
         "tools/list" => Ok(tools_list()),
-        "tools/call" => call_tool(&params),
+        "tools/call" => call_tool(&params, client_supports_tasks(&params)),
+        "tasks/get" => req_str(&params, "taskId").and_then(|task_id| mcp_tasks::get_task(&task_id)),
+        "tasks/cancel" => req_str(&params, "taskId")
+            .and_then(|task_id| mcp_tasks::cancel_task(&task_id))
+            .map(|_| json!({ "resultType": "complete" })),
         _ => {
             return Some(json!({
                 "jsonrpc": "2.0",
@@ -236,7 +244,21 @@ fn tools_list() -> Value {
     })
 }
 
-fn call_tool(params: &Value) -> Result<Value, String> {
+fn client_supports_tasks(params: &Value) -> bool {
+    params
+        .get("_meta")
+        .and_then(|meta| meta.get("io.modelcontextprotocol/protocolVersion"))
+        .and_then(Value::as_str)
+        == Some(CURRENT_PROTOCOL_VERSION)
+        && params
+            .get("_meta")
+            .and_then(|meta| meta.get("io.modelcontextprotocol/clientCapabilities"))
+            .and_then(|caps| caps.get("extensions"))
+            .and_then(|extensions| extensions.get("io.modelcontextprotocol/tasks"))
+            .is_some()
+}
+
+fn call_tool(params: &Value, task_capable: bool) -> Result<Value, String> {
     let name = params
         .get("name")
         .and_then(|v| v.as_str())
@@ -246,6 +268,9 @@ fn call_tool(params: &Value) -> Result<Value, String> {
     let payload = match name {
         "project_inspect" => {
             let p = req_str(&args, "path")?;
+            if task_capable {
+                return mcp_tasks::start_project_inspect(p);
+            }
             let res = discover::discover_project(Path::new(&p))?;
             serde_json::to_value(res).map_err(|e| e.to_string())?
         }
@@ -416,6 +441,11 @@ mod tests {
             discovery["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"],
             "eminqa-mcp"
         );
+        assert!(
+            discovery["result"]["capabilities"]["extensions"]
+                .get("io.modelcontextprotocol/tasks")
+                .is_some()
+        );
 
         let init = handle_request(&json!({"jsonrpc":"2.0","id":1,"method":"initialize"}))
             .expect("init resp");
@@ -448,30 +478,108 @@ mod tests {
 
     #[test]
     fn evidence_read_rejects_missing_directory_and_large_files() {
-        let missing = call_tool(&json!({
-            "name": "evidence_read",
-            "arguments": {"run_dir": "this-run-directory-does-not-exist"}
-        }));
+        let missing = call_tool(
+            &json!({
+                "name": "evidence_read",
+                "arguments": {"run_dir": "this-run-directory-does-not-exist"}
+            }),
+            false,
+        );
         assert!(missing.is_err());
 
         let dir = std::env::temp_dir().join(format!("eminqa-mcp-test-{}", std::process::id()));
         fs::create_dir_all(&dir).expect("create temp dir");
         let report = dir.join("report.json");
         fs::write(&report, vec![b'x'; 4 * 1024 * 1024 + 1]).expect("write large report");
-        let result = call_tool(&json!({
-            "name": "evidence_read",
-            "arguments": {"run_dir": dir.to_string_lossy(), "file": "report.json"}
-        }));
+        let result = call_tool(
+            &json!({
+                "name": "evidence_read",
+                "arguments": {"run_dir": dir.to_string_lossy(), "file": "report.json"}
+            }),
+            false,
+        );
         assert!(result.is_err());
         fs::remove_dir_all(dir).expect("remove temp dir");
     }
 
     #[test]
     fn bug_reproduce_rejects_arbitrary_files() {
-        let result = call_tool(&json!({
-            "name": "bug_reproduce",
-            "arguments": {"report": "Cargo.toml", "case_id": "anything"}
-        }));
+        let result = call_tool(
+            &json!({
+                "name": "bug_reproduce",
+                "arguments": {"report": "Cargo.toml", "case_id": "anything"}
+            }),
+            false,
+        );
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn task_capability_must_be_explicit_and_current() {
+        let legacy =
+            json!({ "_meta": { "io.modelcontextprotocol/protocolVersion": "2024-11-05" } });
+        let current_no_extension = json!({ "_meta": { "io.modelcontextprotocol/protocolVersion": CURRENT_PROTOCOL_VERSION } });
+        let current_with_extension = json!({ "_meta": {
+            "io.modelcontextprotocol/protocolVersion": CURRENT_PROTOCOL_VERSION,
+            "io.modelcontextprotocol/clientCapabilities": {
+                "extensions": { "io.modelcontextprotocol/tasks": {} }
+            }
+        }});
+        assert!(!client_supports_tasks(&legacy));
+        assert!(!client_supports_tasks(&current_no_extension));
+        assert!(client_supports_tasks(&current_with_extension));
+
+        let unknown_task = handle_request(&json!({
+            "jsonrpc":"2.0","id":8,"method":"tasks/get","params":{"taskId":"missing"}
+        }))
+        .expect("task error response");
+        assert!(unknown_task.get("error").is_some());
+        let unknown_cancel = handle_request(&json!({
+            "jsonrpc":"2.0","id":12,"method":"tasks/cancel","params":{"taskId":"missing"}
+        }))
+        .expect("cancel error response");
+        assert!(unknown_cancel.get("error").is_some());
+
+        let dir = std::env::temp_dir().join(crate::time_util::unique_id("mcp-rpc-task"));
+        fs::create_dir_all(&dir).expect("create task target");
+        fs::write(dir.join("README.md"), "read-only MCP task").expect("write target");
+        let started = handle_request(&json!({
+            "jsonrpc":"2.0","id":9,"method":"tools/call",
+            "params": {
+                "name":"project_inspect",
+                "arguments":{"path":dir.to_string_lossy()},
+                "_meta": current_with_extension["_meta"].clone()
+            }
+        }))
+        .expect("task start response");
+        let task_id = started["result"]["taskId"]
+            .as_str()
+            .expect("task id")
+            .to_string();
+        assert_eq!(started["result"]["resultType"], "task");
+        handle_request(&json!({
+            "jsonrpc":"2.0","id":10,"method":"tasks/cancel","params":{"taskId":task_id}
+        }))
+        .expect("cancel acknowledgement");
+
+        let mut final_state = Value::Null;
+        for _ in 0..100 {
+            final_state = handle_request(&json!({
+                "jsonrpc":"2.0","id":11,"method":"tasks/get","params":{"taskId":task_id}
+            }))
+            .expect("task get response")["result"]
+                .clone();
+            if final_state["status"] != "working" {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(matches!(
+            final_state["status"].as_str(),
+            Some("completed" | "cancelled")
+        ));
+        assert_eq!(final_state["resultType"], "complete");
+        crate::mcp_tasks::remove_test_task(&task_id);
+        fs::remove_dir_all(dir).expect("remove task target");
     }
 }

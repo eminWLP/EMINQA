@@ -2,7 +2,7 @@
 
 Bağımsız, yerel öncelikli, Rust çekirdekli ve kanıt tabanlı kalite kontrol platformu (Windows 11 öncelikli).
 
-> **Durum:** Aktif geliştirme (Faz 0–4 çekirdeği, Faz 5 regresyon dönüştürücü ve Faz 8 MCP sunucusu çalışıyor). OS düzeyinde tam sandbox (AppContainer/VM), oyun test adaptörü ve grafik arayüz henüz uygulanmamıştır.
+> **Durum:** Aktif ürün mühendisliği. Rust CLI, evidence, web/desktop çekirdek adaptörleri ve MCP stdio araçları uygulanmıştır; MCP Tasks yalnızca açık capability sunan istemciler için salt-okunur proje incelemesini asenkron çalıştırır. Gerçek OS sandbox, geniş bağımsız benchmark, gerçek oyun ajanı ve GUI henüz tamamlanmamıştır.
 
 ## Temel İlkeler
 - **0 TL zorunlu maliyet:** Ücretli API, bulut aboneliği, GPU kiralama veya Docker zorunlu değildir.
@@ -50,9 +50,11 @@ npm install --no-audit --no-fund
 # Başarısız bir testi kalıcı regresyon paketine dönüştürme
 .\target\release\eminqa.exe promote --report <run-dir>\report.json --case <case-id> --out regressions\<id>.json
 
-# Salt okunur / güvenli stdio MCP sunucusu (keyfi komut çalıştırmaz)
+# Sınırlandırılmış stdio MCP sunucusu (keyfi komut çalıştırmaz)
 .\target\release\eminqa.exe mcp
 ```
+
+MCP modern `server/discover` protokolünü sunar ve eski stdio `initialize` akışını korur. Tasks extension yalnızca istemci güncel sürüm ve extension capability'sini request metadata'sında ilan ederse kullanılır; şu anda asenkron `project_inspect`, `tasks/get` ve cooperative `tasks/cancel` desteklenir. Bu görev test edilen kodu çalıştırmaz. CLI test paketi, web keşfi ve masaüstü eylemi MCP task olarak başlatılamaz. Görev durumu `%LOCALAPPDATA%\EminQA\mcp-tasks` altında saklanır.
 
 ## Doğrulama (CI ile aynı)
 ```powershell
@@ -67,6 +69,7 @@ cargo test
 - [VALIDATION.md](VALIDATION.md) — Gerçek doğrulama sonuçları ve dürüst sınırlamalar
 - [DECISIONS.md](DECISIONS.md) — Mimari karar kayıtları (ADR)
 - [HANDOFF.md](HANDOFF.md) — Ajanlar arası görev devri durumu
+- [docs/ENGINEERING_DIRECTIVE_V3.md](docs/ENGINEERING_DIRECTIVE_V3.md) — Kalıcı ürün mühendisliği direktifi
 - [docs/EMINHUB_CONTRACT.md](docs/EMINHUB_CONTRACT.md) — EminHub sözleşmesi (canlı entegrasyon henüz doğrulanmadı)
 
 ## Lisans
