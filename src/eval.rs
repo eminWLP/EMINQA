@@ -167,6 +167,60 @@ mod tests {
                     stdout_log: None,
                     stderr_log: None,
                 },
+                CaseResult {
+                    id: "C3".to_string(),
+                    title: "false positive".to_string(),
+                    status: TestStatus::Fail,
+                    oracle_claim: OracleClaim::OutcomeProven,
+                    expected_outcome: "e".to_string(),
+                    actual_outcome: "a".to_string(),
+                    exit_code: Some(1),
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: 1,
+                    action_steps: vec![],
+                    failures: vec!["boom".to_string()],
+                    unverified_notes: vec![],
+                    repro_command: "x".to_string(),
+                    stdout_log: None,
+                    stderr_log: None,
+                },
+                CaseResult {
+                    id: "C4".to_string(),
+                    title: "false negative".to_string(),
+                    status: TestStatus::Pass,
+                    oracle_claim: OracleClaim::OutcomeProven,
+                    expected_outcome: "e".to_string(),
+                    actual_outcome: "a".to_string(),
+                    exit_code: Some(0),
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: 1,
+                    action_steps: vec![],
+                    failures: vec![],
+                    unverified_notes: vec![],
+                    repro_command: "x".to_string(),
+                    stdout_log: None,
+                    stderr_log: None,
+                },
+                CaseResult {
+                    id: "C5".to_string(),
+                    title: "true positive".to_string(),
+                    status: TestStatus::Fail,
+                    oracle_claim: OracleClaim::OutcomeProven,
+                    expected_outcome: "e".to_string(),
+                    actual_outcome: "a".to_string(),
+                    exit_code: Some(1),
+                    timed_out: false,
+                    output_truncated: false,
+                    duration_ms: 1,
+                    action_steps: vec![],
+                    failures: vec!["boom".to_string()],
+                    unverified_notes: vec![],
+                    repro_command: "x".to_string(),
+                    stdout_log: None,
+                    stderr_log: None,
+                },
             ],
             release_decision: ReleaseDecision {
                 decision: ReleaseDecisionKind::Blocked,
@@ -176,17 +230,28 @@ mod tests {
         let key = AnswerKey {
             schema_version: SCHEMA_VERSION.to_string(),
             name: "unit".to_string(),
-            expected_defects: BTreeMap::from([("C1".to_string(), false), ("C2".to_string(), true)]),
+            expected_defects: BTreeMap::from([
+                ("C1".to_string(), false),
+                ("C2".to_string(), true),
+                ("C3".to_string(), false),
+                ("C4".to_string(), true),
+                ("C5".to_string(), true),
+                ("MISSING".to_string(), true),
+            ]),
         };
         fs::write(&report_path, serde_json::to_string(&report).expect("ser")).expect("w1");
         fs::write(&key_path, serde_json::to_string(&key).expect("ser")).expect("w2");
 
         let m = evaluate_against_key(&report_path, &key_path).expect("eval");
-        assert_eq!(m.true_positives, 1);
+        assert_eq!(m.true_positives, 2);
+        assert_eq!(m.false_positives, 1);
         assert_eq!(m.true_negatives, 1);
-        assert_eq!(m.false_positives, 0);
-        assert_eq!(m.false_negatives, 0);
-        assert!((m.f1 - 1.0).abs() < 1e-6);
+        assert_eq!(m.false_negatives, 1);
+        assert_eq!(m.total_evaluated, 5);
+        assert_eq!(m.missing_case_ids, vec!["MISSING"]);
+        assert!((m.precision - 2.0 / 3.0).abs() < 1e-6);
+        assert!((m.recall - 2.0 / 3.0).abs() < 1e-6);
+        assert!((m.f1 - 2.0 / 3.0).abs() < 1e-6);
 
         let _ = fs::remove_dir_all(&dir);
     }

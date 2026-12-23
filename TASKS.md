@@ -17,3 +17,4 @@
 - [ ] **T-014 (Faz 10):** Sade Türkçe kullanıcı arayüzü ve kurulum/kaldırma paketi.
 - [ ] **T-015 (Faz 11):** Windows AppContainer / gerçek sandbox ve kapsamlı yayın denetimi.
 - [ ] **T-008b (Faz 4):** Daha geniş kör benchmark ve cargo-mutants hâlâ gerekli; bu oturumdaki arayüz varyantları oracle doğrulamasına yöneliktir.
+- [ ] **T-008b (Faz 4):** `cargo-mutants v27.1.0` yerel kuruldu; `src/eval.rs` targeted koşusu 40 mutantta 34 caught, 5 missed, 1 unviable. Karışık TP/FP/TN/FN ve eksik vaka assert'leri eklendi. Kalan 5 mutant incelenecek; bağımsız kör benchmark hâlâ yok.

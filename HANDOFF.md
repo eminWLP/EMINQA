@@ -28,3 +28,8 @@ Son güncelleme: 2026-12-23
 - Real local Web Bug Lab run: control `/` PASS, `/fake-save` FAIL with `fake_save_not_persisted`; 10 pages, 9 findings. Independent temporary UI variants: English localStorage form PASS; Japanese textarea form with translated toast and no persistence INCONCLUSIVE.
 - Validation commands passed: `cargo fmt --check`, `cargo test` 13/13, `cargo clippy --all-targets -- -D warnings`, `cargo run -- doctor`. `cargo-mutants` is not installed. Detailed evidence and limitations are in `VALIDATION.md`.
 - Next: commit this bounded fix and docs; then continue T-008b blind benchmark/mutation work. The current oracle does not prove server-side persistence, IndexedDB/cookie semantics, or business correctness; insufficient evidence stays INCONCLUSIVE.
+
+## T-008b mutation progress
+- Installed `cargo-mutants v27.1.0` locally (no project dependency change). Targeted `src/eval.rs` run after strengthening its mixed confusion-matrix test: 40 mutants, 34 caught, 5 missed, 1 unviable. Earlier run had 19 missed; the test now checks non-perfect precision/recall/F1, all confusion counts, evaluated count, and missing IDs.
+- Five survivors remain in metric denominator/zero-guard arithmetic and need individual review. This is partial mutation evidence, not a complete mutation pass. Broad 412-mutant run was stopped after initial results to keep the run bounded.
+- Next: inspect the five surviving mutants, add tests for zero-denominator boundaries if needed, then proceed to a wider blind benchmark. `cargo-mutants` remains an optional developer tool and is not added as a build dependency.

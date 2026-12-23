@@ -3,3 +3,5 @@
 /.eminqa/runs/
 /adapters/web/node_modules/
 *.tmp
+/mutants.out/
+/mutants-eval*.out/

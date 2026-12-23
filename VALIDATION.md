@@ -52,3 +52,8 @@ Makine: Windows 11 x64 | i5-12400F (6C/12T) | 31.8 GB RAM | RTX 4060 8 GB
 - Bağımsız geçici varyant sunucusu: İngilizce, localStorage'a kalıcı kayıt yapan farklı düzenli form `PASS`; Japonca başarı metni gösterip veriyi saklamayan textarea formu `INCONCLUSIVE` (metin sonucu etkilemedi). 2 sayfa, 0 bulgu. Geçici fixture repoya eklenmedi.
 - `cargo fmt --check`, `cargo test` (13/13), `cargo clippy --all-targets -- -D warnings`, `cargo run -- doctor`: exit 0. Doctor, `cargo-mutants` bulunmadığını bildirdi.
 - Sınırlama: Sonda local/session storage ve sayfa içi DOM ile sınırlıdır; sunucu tarafı veritabanını, çerez tabanlı/IndexedDB kayıtlarını veya ürünün görünmeyen iş kurallarını doğrudan doğrulamaz. Kanıt yoksa `INCONCLUSIVE` doğru sonuçtur.
+
+## 6. T-008b mutation run (2026-12-23)
+- `cargo install cargo-mutants --locked` → `cargo-mutants v27.1.0` installed locally; dependency manifest unchanged.
+- İlk `src/eval.rs` hedefli koşusu: 40 mutant, 20 caught, 19 missed, 1 unviable. Test; karışık TP/FP/TN/FN senaryosu, tüm confusion count değerleri, toplam değerlendirilen kayıt, eksik ID'ler ve 2/3 precision/recall/F1 assert'leriyle genişletildi.
+- Tekrar koşusu: 40 mutant, 34 caught, 5 missed, 1 unviable. Beş sağ kalan mutant metric denominator/zero-guard arithmetic çevresinde; ayrı incelenmeleri gerekiyor. Tam crate koşusu 412 mutant ürettiği için ilk birkaç sonuçtan sonra durduruldu. Bağımsız kör benchmark bu fazda tamamlanmadı.
