@@ -1,6 +1,7 @@
 {
   "schema_version": "1.0.0",
   "name": "desktop-lab-ground-truth",
+  "critical_case_ids": ["DL-02", "DL-03"],
   "expected_defects": {
     "DL-01": false,
     "DL-02": true,

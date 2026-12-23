@@ -71,3 +71,13 @@ Son güncelleme: 2026-12-23
 ## Evaluation mutation recheck (2026-12-23)
 - Latest targeted `cargo mutants --file src/eval.rs --jobs 2`: 67 mutants, 65 caught, 1 unviable, 1 equivalent survivor. Survivor is `precision + recall == 0` → `precision * recall == 0`; nonnegative rates make the guard equivalent for F1 zero detection.
 - Blind benchmark remains outstanding; in-repository fixture metrics are not independent benchmark evidence.
+
+## V3 evaluation metrics expansion (2026-12-23)
+- Added all-answer-key-denominator metrics: scope/observed coverage, resolved rate, inconclusive rate, blocked rate, end-to-end explicit PASS rate, and critical bug miss rate.
+- End-to-end success is intentionally conservative: only answer-key-correct PASS-on-healthy and FAIL-on-buggy classifications contribute to the numerator; false results and all unresolved/missing cases stay in the denominator. Critical miss rate treats every critical buggy case without an explicit FAIL as missed.
+- Added optional `critical_case_ids` answer-key field and marked DL-02/DL-03 critical in the existing desktop lab key. Existing keys remain compatible when field is omitted.
+- Added integration assertions using a 10-case sample; local validation and real desktop smoke report re-evaluation are recorded below.
+
+## V3 evaluation metrics verified (2026-12-23)
+- Local `cargo fmt --check`, 19/19 unit tests, Clippy, Doctor and diff check passed.
+- Real existing desktop lab report re-evaluated with the expanded metrics: 3/3 observed/resolved/correct, 2 critical bugs and 0 critical misses. Explicitly an internal smoke fixture, not a blind benchmark.

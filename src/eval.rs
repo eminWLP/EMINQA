@@ -10,17 +10,35 @@ pub struct AnswerKey {
     pub name: String,
     /// Map from case ID to whether the fixture case is ACTUALLY buggy (`true` = defect exists).
     pub expected_defects: BTreeMap<String, bool>,
+    #[serde(default)]
+    pub critical_case_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EvalMetrics {
     pub name: String,
     pub total_evaluated: usize,
+    pub total_scope: usize,
+    pub observed_cases: usize,
+    pub coverage_rate: f64,
+    pub resolved_cases: usize,
+    pub resolved_rate: f64,
+    pub inconclusive_cases: usize,
+    pub inconclusive_rate: f64,
+    pub blocked_cases: usize,
+    pub blocked_rate: f64,
+    pub end_to_end_successful_cases: usize,
+    pub end_to_end_task_success_rate: f64,
+    pub critical_bug_cases: usize,
+    pub critical_missed_cases: usize,
+    pub critical_miss_rate: f64,
     pub true_positives: usize,
     pub false_positives: usize,
     pub true_negatives: usize,
     pub false_negatives: usize,
     pub unresolved_case_ids: Vec<String>,
+    pub inconclusive_case_ids: Vec<String>,
+    pub blocked_case_ids: Vec<String>,
     pub precision: f64,
     pub recall: f64,
     pub f1: f64,
@@ -49,12 +67,25 @@ pub fn evaluate_against_key(report_path: &Path, key_path: &Path) -> Result<EvalM
     let (mut tp, mut fp, mut tn, mut fn_count) = (0usize, 0usize, 0usize, 0usize);
     let mut missing = Vec::new();
     let mut unresolved = Vec::new();
+    let mut inconclusive = Vec::new();
+    let mut blocked = Vec::new();
+    let mut observed = 0usize;
+    let mut critical_bug_cases = 0usize;
+    let mut critical_missed_cases = 0usize;
 
     for (id, &is_buggy) in &key.expected_defects {
         let Some(&status) = actual_map.get(id.as_str()) else {
             missing.push(id.clone());
+            if is_critical_bug(&key, id, is_buggy) {
+                critical_bug_cases += 1;
+                critical_missed_cases += 1;
+            }
             continue;
         };
+        observed += 1;
+        if is_critical_bug(&key, id, is_buggy) {
+            critical_bug_cases += 1;
+        }
         let flagged_defect = match status {
             TestStatus::Fail => true,
             TestStatus::Pass => false,
@@ -64,9 +95,21 @@ pub fn evaluate_against_key(report_path: &Path, key_path: &Path) -> Result<EvalM
             | TestStatus::Flaky
             | TestStatus::Blocked => {
                 unresolved.push(id.clone());
+                if status == TestStatus::Inconclusive || status == TestStatus::Flaky {
+                    inconclusive.push(id.clone());
+                }
+                if status == TestStatus::Blocked {
+                    blocked.push(id.clone());
+                }
+                if is_critical_bug(&key, id, is_buggy) {
+                    critical_missed_cases += 1;
+                }
                 continue;
             }
         };
+        if is_critical_bug(&key, id, is_buggy) && status != TestStatus::Fail {
+            critical_missed_cases += 1;
+        }
         match (is_buggy, flagged_defect) {
             (true, true) => tp += 1,
             (false, true) => fp += 1,
@@ -77,14 +120,33 @@ pub fn evaluate_against_key(report_path: &Path, key_path: &Path) -> Result<EvalM
 
     let (precision, recall, f1) = metrics_from_counts(tp, fp, fn_count);
 
+    let total_scope = key.expected_defects.len();
+    let resolved = tp + fp + tn + fn_count;
+    let end_to_end_successful = tp + tn;
     Ok(EvalMetrics {
         name: key.name,
-        total_evaluated: tp + fp + tn + fn_count,
+        total_evaluated: resolved,
+        total_scope,
+        observed_cases: observed,
+        coverage_rate: rate(observed, total_scope),
+        resolved_cases: resolved,
+        resolved_rate: rate(resolved, total_scope),
+        inconclusive_cases: inconclusive.len(),
+        inconclusive_rate: rate(inconclusive.len(), total_scope),
+        blocked_cases: blocked.len(),
+        blocked_rate: rate(blocked.len(), total_scope),
+        end_to_end_successful_cases: end_to_end_successful,
+        end_to_end_task_success_rate: rate(end_to_end_successful, total_scope),
+        critical_bug_cases,
+        critical_missed_cases,
+        critical_miss_rate: rate(critical_missed_cases, critical_bug_cases),
         true_positives: tp,
         false_positives: fp,
         true_negatives: tn,
         false_negatives: fn_count,
         unresolved_case_ids: unresolved,
+        inconclusive_case_ids: inconclusive,
+        blocked_case_ids: blocked,
         precision,
         recall,
         f1,
@@ -92,6 +154,18 @@ pub fn evaluate_against_key(report_path: &Path, key_path: &Path) -> Result<EvalM
         model_calls: 0,
         extra_cost_usd: 0.0,
     })
+}
+
+fn is_critical_bug(key: &AnswerKey, id: &str, is_buggy: bool) -> bool {
+    is_buggy && key.critical_case_ids.iter().any(|critical| critical == id)
+}
+
+fn rate(numerator: usize, denominator: usize) -> f64 {
+    if denominator == 0 {
+        0.0
+    } else {
+        numerator as f64 / denominator as f64
+    }
 }
 
 fn metrics_from_counts(tp: usize, fp: usize, fn_count: usize) -> (f64, f64, f64) {
@@ -319,6 +393,7 @@ mod tests {
         let key = AnswerKey {
             schema_version: SCHEMA_VERSION.to_string(),
             name: "unit".to_string(),
+            critical_case_ids: vec!["C7".to_string(), "C8".to_string()],
             expected_defects: BTreeMap::from([
                 ("C1".to_string(), false),
                 ("C2".to_string(), true),
@@ -341,7 +416,23 @@ mod tests {
         assert_eq!(m.true_negatives, 1);
         assert_eq!(m.false_negatives, 3);
         assert_eq!(m.total_evaluated, 7);
+        assert_eq!(m.total_scope, 10);
+        assert_eq!(m.observed_cases, 9);
+        assert_eq!(m.resolved_cases, 7);
+        assert_eq!(m.inconclusive_cases, 1);
+        assert_eq!(m.blocked_cases, 1);
+        assert_eq!(m.end_to_end_successful_cases, 3);
+        assert_eq!(m.critical_bug_cases, 2);
+        assert_eq!(m.critical_missed_cases, 2);
+        assert_eq!(m.coverage_rate, 0.9);
+        assert_eq!(m.resolved_rate, 0.7);
+        assert_eq!(m.inconclusive_rate, 0.1);
+        assert_eq!(m.blocked_rate, 0.1);
+        assert_eq!(m.end_to_end_task_success_rate, 0.3);
+        assert_eq!(m.critical_miss_rate, 1.0);
         assert_eq!(m.unresolved_case_ids, vec!["C8", "C9"]);
+        assert_eq!(m.inconclusive_case_ids, vec!["C8"]);
+        assert_eq!(m.blocked_case_ids, vec!["C9"]);
         assert_eq!(m.missing_case_ids, vec!["MISSING"]);
         assert!((m.precision - 2.0 / 3.0).abs() < 1e-6);
         assert!((m.recall - 0.4).abs() < 1e-6);
@@ -369,5 +460,6 @@ mod tests {
 
         assert_eq!(metrics_from_counts(0, 0, 0), (0.0, 0.0, 0.0));
         assert_eq!(metrics_from_counts(0, 1, 1), (0.0, 0.0, 0.0));
+        assert_eq!(rate(0, 0), 0.0);
     }
 }
