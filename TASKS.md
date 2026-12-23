@@ -20,7 +20,7 @@ Durumlar kanıta göre tutulur. `BLOCKED`, `INCONCLUSIVE` veya araç eksikliği 
 - [ ] **PROVIDER:** İsteğe bağlı sağlayıcı adaptörü; Level 0/1 LLM'siz çalışmaya devam eder.
 - [ ] **EMINHUB:** Sürümlü paket ve örnek istemci; EminHub canlı entegrasyonu ayrı doğrulanır ve deposuna izinsiz dokunulmaz.
 - [~] **GUI/SHIP:** Yerel Win32 Türkçe GUI dikey dilimi ve test paketi/hedef/kanıt klasörü seçicileri eklendi, gerçek GUI'de açılış ve iptal denendi; görsel/erişilebilirlik cilası, güncelleme ve temiz kurulum kabulü açık.
-- [~] **SHIP / NSIS:** GUI ve UIA scriptleriyle kullanıcı alanına kurulan/kaldırılan NSIS betiği eklendi. Installer CI'da derlendi; `/D` ile geçici hedef vermek iki kez işe yaramadı. Yeni smoke testi scriptteki `InstallDirRegKey` girdisini kurulum öncesi geçici dizine ayarlıyor; CI doğrulaması bekleniyor.
+- [~] **SHIP / NSIS:** GUI ve UIA scriptleriyle kullanıcı alanına kurulan/kaldırılan NSIS betiği eklendi. Installer CI'da derlendi; `/D` ile geçici hedef vermek işe yaramadı. Registry değerinin yanında geçici klasör de önceden oluşturuluyor; yeni CI doğrulaması bekleniyor.
 
 ## Mevcut uygulanan alanlar
 

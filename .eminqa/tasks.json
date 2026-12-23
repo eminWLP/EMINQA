@@ -96,7 +96,7 @@
       "title": "Turkish GUI, install/update/uninstall, release integrity and licensing",
       "status": "in_progress",
       "acceptance": "Clean install and release package checks on Windows without paid signing dependency.",
-      "notes": "User-scope NSIS script includes the GUI and UIA adapters. Installer built in CI. Two smoke runs failed to honor a temporary path passed through /D, including the documented unquoted form. Workflow now seeds the InstallDirRegKey value declared by the installer to an isolated runner temp directory before silent install; rerun pending. Native GUI and file/folder dialogs opened locally; cancellation left entered paths unchanged."
+      "notes": "User-scope NSIS script includes the GUI and UIA adapters. Installer built in CI. Two smoke runs failed to honor a temporary path passed through /D, including the documented unquoted form. The first InstallDirRegKey override also failed because its destination did not exist; workflow now creates the isolated runner temp directory before setting the key and installing. Rerun pending. Native GUI and file/folder dialogs opened locally; cancellation left entered paths unchanged."
     }
   ]
 }
